@@ -1,3 +1,7 @@
+[English](installation-admin.en.md) | **Español**
+
+[Inicio](../README.es.md) | [Manual de usuario](user-guide.es.md) | **Instalación y administración**
+
 # VocLab: Manual de instalación y administración
 
 **Versión 1.0**  
