@@ -1,5 +1,7 @@
 [English](README.md) | **Español**
 
+<img src="assets/img/voclab.svg" alt="VocLab" height="150">
+
 # VocLab
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365) [![Demostración](https://img.shields.io/badge/Demostración-VocLab-blue)](https://gicd4.atica.um.es/voclab)
