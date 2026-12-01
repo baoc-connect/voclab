@@ -304,8 +304,8 @@ hr {
 
 .app-logo > a {
 	display: block;
-	width: 220px;
-	height: 80px;
+	width: 380px;
+	height: 100px;
 
 	background-image: url("../img/voclab.png");
 	background-repeat: no-repeat;
