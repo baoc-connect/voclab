@@ -2,9 +2,13 @@
 
 # VocLab
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365) [![Online Demo](https://img.shields.io/badge/Online_Demo-VocLab-blue)](https://gicd4.atica.um.es/voclab)
 
 **An open-source web application for creating, managing, validating and publishing SKOS controlled vocabularies.**
+
+## Online demo
+
+A [demonstration instance of VocLab](https://gicd4.atica.um.es/voclab) is available. This demonstration instance is hosted at the University of Murcia for teaching purposes and only allows browsing vocabularies configured for public access. Vocabulary creation, editing and administration are not available to visitors. Its URL and availability may change in the future.
 
 ## Overview
 
