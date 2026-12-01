@@ -1,0 +1,33 @@
+{
+    "title": "VocLab: SKOS Controlled Vocabulary Management",
+    "upload_type": "software",
+    "description": "<p>VocLab is an open-source web application for creating, managing, validating, exploring and publishing SKOS controlled vocabularies, including thesauri, taxonomies, concept schemes and other knowledge organization systems.</p><p>It combines a tabular data model with Semantic Web technologies, supporting multilingual vocabulary editing, semantic relationships, external mappings, RDF import and export, graph visualization, statistical analysis and public access to validated vocabularies.</p><p>VocLab is designed for teaching, research and professional applications in knowledge organization, information science and semantic interoperability.</p><p>The VocLab software is distributed under the MIT License. Third-party libraries and example datasets retain their respective licenses and reuse conditions, as documented in the repository.</p>",
+    "creators": [
+        {
+            "name": "Pastor-Sánchez, Juan-Antonio",
+            "affiliation": "University of Murcia",
+            "orcid": "0000-0002-1677-1059"
+        }
+    ],
+    "access_right": "open",
+    "license": "mit",
+    "language": "eng",
+    "keywords": [
+        "SKOS",
+        "RDF",
+        "Controlled vocabularies",
+        "Knowledge organization systems",
+        "Knowledge organization",
+        "Thesauri",
+        "Taxonomies",
+        "Concept schemes",
+        "Semantic Web",
+        "Linked Data",
+        "Knowledge graphs",
+        "Semantic interoperability",
+        "Information retrieval",
+        "Information science",
+        "Digital humanities",
+        "Vocabulary management"
+    ]
+}
