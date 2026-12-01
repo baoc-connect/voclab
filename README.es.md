@@ -1,0 +1,214 @@
+[English](README.md) | **Español**
+
+# VocLab
+
+**Aplicación web de código abierto para la creación, gestión, validación y publicación de vocabularios controlados SKOS.**
+
+## Descripción general
+
+VocLab es una aplicación web para la creación, edición, validación, consulta y publicación de vocabularios controlados, como tesauros, taxonomías, esquemas de conceptos y otros sistemas de organización del conocimiento.
+
+Combina un modelo de datos tabular sencillo con tecnologías de la Web Semántica, proporcionando un entorno accesible para la elaboración de vocabularios sin que los usuarios necesiten conocimientos avanzados de RDF o de la sintaxis de SKOS.
+
+VocLab está orientado a la docencia, la investigación y las aplicaciones prácticas en los ámbitos de la organización del conocimiento, las ciencias de la información, la recuperación de información, la Web Semántica, Linked Data y las Humanidades Digitales.
+
+La interfaz de usuario está disponible en español e inglés, independientemente de los idiomas utilizados en los vocabularios.
+
+## Principales funcionalidades
+
+### Creación y edición de vocabularios
+
+- Importación de vocabularios desde archivos CSV, TSV, Turtle, N-Triples y RDF/XML.
+- Edición del contenido de los vocabularios mediante una interfaz tabular integrada, similar a una hoja de cálculo.
+- Gestión multilingüe de etiquetas preferentes, alternativas y ocultas.
+- Documentación de conceptos mediante definiciones, notas de alcance y notaciones.
+- Organización de conceptos mediante relaciones jerárquicas y asociativas.
+- Soporte de estructuras polijerárquicas y colecciones anidadas.
+- Establecimiento de correspondencias semánticas con vocabularios externos mediante las cinco propiedades de correspondencia de SKOS.
+
+### Validación y consistencia
+
+- Comprobación de la estructura de los vocabularios y los identificadores de los recursos.
+- Detección de identificadores duplicados y referencias a recursos inexistentes.
+- Validación de la información lingüística y los códigos de idioma.
+- Detección de ciclos jerárquicos y relaciones semánticas inconsistentes.
+- Revisión y corrección de errores de validación mediante el editor integrado.
+- Generación, almacenamiento y descarga de informes de importación RDF, con estadísticas, advertencias y errores.
+
+### Consulta y visualización
+
+- Consulta alfabética.
+- Navegación jerárquica.
+- Consulta mediante colecciones.
+- Fichas detalladas de los recursos.
+- Búsqueda en el contenido de los vocabularios.
+- Visualización interactiva mediante grafos.
+- Estadísticas e indicadores estructurales de los vocabularios.
+- Exportación de datos estadísticos para su análisis posterior.
+
+### Interoperabilidad y publicación
+
+- Exportación de vocabularios en formatos tabulares separados por comas y tabuladores.
+- Exportación de vocabularios como SKOS/RDF mediante Turtle y RDF/XML.
+- Generación automática de propiedades SKOS complementarias y relaciones jerárquicas inversas.
+- Establecimiento de correspondencias con otros sistemas de organización del conocimiento.
+- Publicación de vocabularios validados para su consulta y descarga pública sin necesidad de identificación.
+
+### Gestión de usuarios y vocabularios
+
+- Entorno multiusuario.
+- Roles de administrador y usuario ordinario.
+- Creación individual y masiva de cuentas de usuario.
+- Gestión de permisos de acceso a los vocabularios.
+- Vocabularios públicos y privados.
+- Recuperación de contraseñas mediante correo electrónico.
+- Interfaz de usuario multilingüe y ampliable.
+
+## Modelo de datos y estándares
+
+VocLab utiliza un modelo de datos tabular basado en [SKOS (Simple Knowledge Organization System)](https://www.w3.org/TR/skos-reference/), una recomendación del W3C para la representación de sistemas de organización del conocimiento.
+
+El modelo de datos interno permite representar conceptos, esquemas de conceptos, colecciones, etiquetas léxicas multilingües, propiedades descriptivas, relaciones semánticas y correspondencias con vocabularios externos.
+
+VocLab establece un puente entre la gestión de datos tabulares y las tecnologías de la Web Semántica, permitiendo trabajar con vocabularios controlados en un entorno familiar y generar conjuntos de datos RDF interoperables.
+
+La importación RDF transforma las clases y propiedades compatibles al modelo interno de VocLab. Las declaraciones que quedan fuera del ámbito de este modelo pueden no conservarse. Los informes de importación proporcionan información sobre estas transformaciones.
+
+## Ámbitos de aplicación
+
+VocLab puede utilizarse en diversos contextos docentes, científicos y profesionales:
+
+- Elaboración y mantenimiento de tesauros y taxonomías.
+- Diseño de vocabularios controlados y estructuras de clasificación.
+- Organización de recursos terminológicos multilingües.
+- Desarrollo de sistemas facetados de organización del conocimiento.
+- Interoperabilidad semántica entre vocabularios.
+- Preparación de conjuntos de datos SKOS para aplicaciones Linked Data.
+- Elaboración de vocabularios para grafos de conocimiento.
+- Análisis de estructuras conceptuales y relaciones semánticas.
+- Enseñanza y aprendizaje de la organización del conocimiento y las tecnologías de la Web Semántica.
+
+## Demostración en línea
+
+La Universidad de Murcia dispone de una instalación de VocLab accesible en línea:
+
+**[Acceder a VocLab](https://gicd4.atica.um.es/voclab)**
+
+Los vocabularios públicos pueden consultarse y descargarse sin necesidad de iniciar sesión.
+
+## Requisitos del sistema
+
+Para una nueva instalación se recomienda el siguiente entorno:
+
+| Componente | Requisito |
+|---|---|
+| Servidor web | Apache HTTP Server 2.4 |
+| Entorno de ejecución | PHP 8.4 |
+| Base de datos | MySQL 8.4 LTS |
+| Extensiones PHP | PDO MySQL, XMLReader y DOM |
+| Acceso seguro | HTTPS |
+| Servicio de correo | Postfix u otro agente de transferencia de correo compatible con sendmail |
+
+Todas las bibliotecas externas requeridas por la aplicación están incluidas en la distribución.
+
+**No es necesario utilizar Composer, npm ni realizar una instalación adicional de las dependencias de la aplicación.**
+
+## Instalación rápida
+
+1. Descargar la última versión de VocLab o clonar este repositorio.
+2. Copiar los archivos de la aplicación al servidor web, conservando la estructura de directorios y los archivos `.htaccess`.
+3. Crear una base de datos MySQL y una cuenta de usuario específica para acceder a ella.
+4. Copiar la plantilla de configuración:
+
+   ```bash
+   cp config/config.example.php config/config.php
+   ```
+
+5. Editar `config/config.php` para establecer los datos de conexión a la base de datos, la URL de la aplicación y los parámetros del correo electrónico.
+6. Acceder a la URL de la aplicación mediante un navegador web.
+7. Completar la configuración inicial de la cuenta de administrador.
+
+VocLab inicializa automáticamente las tablas necesarias al establecer la conexión con una base de datos nueva y vacía.
+
+Para obtener instrucciones detalladas, información sobre la configuración del sistema y recomendaciones de seguridad, consultar el [Manual de instalación y administración](docs/installation-admin.es.md).
+
+## Documentación
+
+La documentación está disponible en español e inglés.
+
+| Documento | Español | English |
+|---|---|---|
+| Manual de usuario | [Manual de usuario](docs/user-guide.es.md) | [User Guide](docs/user-guide.en.md) |
+| Instalación y administración | [Manual de instalación y administración](docs/installation-admin.es.md) | [Installation and Administration Manual](docs/installation-admin.en.md) |
+
+El manual de usuario describe el modelo de datos de VocLab y los procedimientos de creación, edición, validación, consulta, visualización y exportación de vocabularios.
+
+El manual de instalación y administración aborda los requisitos del sistema, la instalación, la configuración, la gestión de usuarios, la personalización, la seguridad y el mantenimiento de la aplicación.
+
+## Vocabularios de ejemplo
+
+La distribución incluye varios vocabularios de ejemplo que permiten explorar VocLab y comprobar sus funcionalidades de importación, edición, validación, visualización y exportación.
+
+| Vocabulario | Formato | Archivo |
+|---|---|---|
+| Vocabulario de tipos de recursos de COAR | CSV | [coar.csv](docs/examples/coar.csv) |
+| IPTC Media Topics | CSV | [iptc.csv](docs/examples/iptc.csv) |
+| Tesauro de la UNESCO | CSV | [unesco-thesaurus.csv](docs/examples/unesco-thesaurus.csv) |
+| Tesauro de la UNESCO | RDF/XML | [unesco.rdf](docs/examples/unesco.rdf) |
+| Tesauro de economía STW, enriquecido con correspondencias externas | Turtle | [stw_enriched.ttl](docs/examples/stw_enriched.ttl) |
+
+Consultar la [documentación de los vocabularios de ejemplo](docs/examples/README.md) para obtener información sobre sus fuentes originales, licencias y modificaciones realizadas.
+
+Los vocabularios de ejemplo están sujetos a sus respectivas licencias, independientemente de la licencia del software VocLab.
+
+## Tecnologías y dependencias
+
+VocLab está desarrollado utilizando PHP, MySQL, HTML, CSS y JavaScript.
+
+La distribución incluye las siguientes bibliotecas externas:
+
+| Biblioteca | Finalidad |
+|---|---|
+| [Bootstrap](https://getbootstrap.com/) | Interfaz de usuario adaptable. |
+| [Bootstrap Icons](https://icons.getbootstrap.com/) | Iconos de la interfaz. |
+| [Tabulator](https://tabulator.info/) | Edición interactiva de datos tabulares. |
+| [D3.js](https://d3js.org/) | Visualización de grafos y datos. |
+| [PHPMailer](https://github.com/PHPMailer/PHPMailer) | Envío de correo electrónico. |
+| [HARDf](https://github.com/pietercolpaert/hardf) | Procesamiento de datos RDF. |
+
+La versión de HARDf incluida en la distribución incorpora modificaciones y un analizador RDF/XML desarrollado específicamente para VocLab.
+
+Las bibliotecas externas conservan sus licencias originales. Puede consultarse información adicional en el archivo [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Autor
+
+**Juan-Antonio Pastor-Sánchez**
+
+Universidad de Murcia, España.
+
+ORCID: [0000-0002-1677-1059](https://orcid.org/0000-0002-1677-1059)
+
+Sus ámbitos de investigación y docencia incluyen la organización
+del conocimiento, la recuperación de información, los vocabularios
+controlados, las tecnologías de la Web Semántica, Linked Data
+y los grafos de conocimiento.
+
+## Citación
+
+Si se utiliza VocLab en actividades de investigación, docencia o desarrollo de software, se recomienda citar la versión específica utilizada.
+
+Los metadatos para la citación del software están disponibles en el archivo [CITATION.cff](CITATION.cff).
+
+Cuando esté disponible, debe incluirse el DOI asociado a la versión correspondiente.
+
+## Licencia
+
+VocLab se distribuye bajo la [licencia MIT](LICENSE).
+
+Las bibliotecas externas y los vocabularios de ejemplo están sujetos a sus respectivas licencias.
+
+## Sugerencias y contribuciones
+
+Se agradece la comunicación de errores, las sugerencias de mejora y las contribuciones al desarrollo de VocLab.
+
+Utilizar la sección **Issues** del repositorio de GitHub para informar de problemas, proponer mejoras o plantear nuevas funcionalidades.

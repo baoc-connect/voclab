@@ -1,0 +1,19 @@
+parameters:
+    bootstrapFiles:
+        - ./vendor/autoload.php
+
+    fileExtensions:
+        - php
+
+    level: 5
+    phpVersion: 80200
+
+    paths:
+        - bin
+        - examples
+        - perf
+        - src
+        - test
+
+    parallel:
+        maximumNumberOfProcesses: 5

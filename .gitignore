@@ -1,0 +1,51 @@
+# Local application configuration
+/config/config.php
+
+# Environment configuration
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.old
+*.swp
+*.swo
+*~
+
+# Backup and synchronization files
+*safeBackup-*
+*.orig
+*.rej
+~$*
+.~lock.*
+
+# Database backups
+*.sql.gz
+*.sql.bak
+*_backup.sql
+*_dump.sql
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+.Trash-*
+
+# IDE and development environment files
+.vscode/
+.idea/
+*.code-workspace
+
+# Local testing and development files
+/tests-local/
+/tmp/
+/backup/
+/backups/
+
+# Local distribution packages
+/voclab*.zip
+/voclab*.tar.gz

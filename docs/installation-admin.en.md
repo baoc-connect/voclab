@@ -1,0 +1,689 @@
+**English** | [Español](installation-admin.es.md)
+
+[Home](../README.md) | [User guide](user-guide.en.md) | **Installation and administration**
+
+# VocLab: Installation and Administration Manual
+
+**Version 1.0**
+
+## Table of contents
+
+1. [Introduction](#1-introduction)
+2. [General system architecture](#2-general-system-architecture)
+3. [System requirements](#3-system-requirements)
+4. [Installation and configuration](#4-installation-and-configuration)
+5. [First run](#5-first-run)
+6. [User administration](#6-user-administration)
+7. [Vocabulary administration](#7-vocabulary-administration)
+8. [Customizing VocLab](#8-customizing-voclab)
+9. [Security](#9-security)
+10. [Backup and maintenance](#10-backup-and-maintenance)
+11. [Troubleshooting](#11-troubleshooting)
+12. [Final installation checklist](#12-final-installation-checklist)
+
+## 1. Introduction
+
+### 1.1. What is VocLab?
+
+VocLab is a web application for creating, editing, validating, browsing and publishing controlled vocabularies. It supports importing tabular and RDF sources, editing vocabulary content through a table editor, and exporting data in tabular and SKOS/RDF formats.
+
+### 1.2. User roles
+
+VocLab supports two user roles:
+
+- **Administrator (`admin`).** Can create, edit and delete user accounts, assign roles and manage all registered vocabularies.
+- **User (`user`).** Can create vocabularies and manage those assigned to their account.
+
+Visitors can browse public vocabularies that have successfully passed validation without signing in.
+
+### 1.3. Scope of this manual
+
+This manual describes the system requirements, installation, configuration and routine administration tasks of VocLab. It also explains how to customize the interface, maintain third-party libraries, perform backups and troubleshoot common issues.
+
+Preparing source files, editing concepts and relationships, and using the vocabulary browsing views are covered in the [VocLab User Guide](user-guide.en.md).
+
+## 2. General system architecture
+
+### 2.1. Application architecture
+
+The web browser provides the browsing and editing interface. PHP implements the application logic and connects to MySQL through PDO. MySQL stores user accounts, vocabulary assignments and vocabulary data. Password recovery emails are sent through a local mail transfer agent.
+
+### 2.2. Source code organization
+
+| Directory | Contents |
+|---|---|
+| Application root | PHP pages providing access to the various VocLab features. |
+| `app/` | Application logic, authentication, data management, import, validation and export. |
+| `assets/css/` | VocLab-specific CSS stylesheets. |
+| `assets/img/` | Images, logos and graphical resources. |
+| `assets/js/` | Application-specific JavaScript functions. |
+| `assets/vendor/` | Third-party libraries bundled with the distribution. |
+| `config/` | Installation configuration. |
+| `docs/` | Application manuals and sample vocabularies. |
+| `lang/` | User interface translations. |
+| `sql/` | Initial database schema. |
+
+### 2.3. Third-party libraries
+
+| Library | Purpose |
+|---|---|
+| Bootstrap | Responsive design and user interface components. |
+| Bootstrap Icons | Icons for buttons, menus and other visual elements. |
+| Tabulator | Displaying and editing tabular data. |
+| D3.js | Visualization of structures and relationships. |
+| PHPMailer | Sending emails. |
+| HARDf | Parsing Turtle and N-Triples. The bundled version includes a custom-developed RDF/XML parser that uses the PHP XMLReader and DOM extensions. |
+
+These libraries are bundled with the distribution in `assets/vendor/`. VocLab can therefore be installed directly from the distributed files without running Composer or npm or relying on a CDN.
+
+Preserve the libraries and their license notices when copying the application files.
+
+## 3. System requirements
+
+### 3.1. Technical requirements
+
+The following configuration is recommended for a new installation:
+
+- **Apache HTTP Server 2.4**, with PHP support and `mod_authz_core` enabled. The directory configuration must allow the rules defined in the `.htaccess` files distributed with VocLab to be applied.
+- **PHP 8.4**, with session support and the `pdo_mysql` extension.
+- **MySQL 8.4 LTS**.
+- **HTTPS**, with a valid TLS certificate.
+- **Postfix** or another `sendmail`-compatible mail transfer agent for password recovery.
+
+RDF/XML import requires the **`XMLReader` and `DOM`** extensions in the PHP environment running VocLab. The application also uses functions provided by `filter`, `hash`, `json`, `pcre` and `ctype`, which are generally available in PHP 8.4 installations.
+
+The versions listed above are recommended for new installations. Other combinations of server software and versions should be tested in the target environment.
+
+### 3.2. PHP configuration
+
+Review the upload size, memory and execution time limits of the PHP environment handling web requests.
+
+The following values can be used as a starting point for files of up to 20 MB:
+
+```ini
+upload_max_filesize = 20M
+post_max_size = 24M
+memory_limit = 256M
+max_execution_time = 120
+```
+
+The value of `post_max_size` must be greater than that of `upload_max_filesize`. Adjust these limits according to the available server resources and the expected size of the vocabularies to be imported.
+
+### 3.3. Access requirements
+
+Installing VocLab requires access to the web publishing directory, permissions to create or configure the database, and access to the server configuration or assistance from the server administrator.
+
+An operational email service is also required to enable password recovery.
+
+Once the installation is complete, routine administration tasks are performed through the web interface.
+
+## 4. Installation and configuration
+
+### 4.1. Preparing the installation
+
+Prepare Apache, PHP and MySQL according to the system requirements. VocLab can be deployed in the root directory of a website or in a subdirectory, for example, `https://example.org/voclab`.
+
+Complete the initial administrator account configuration before making the application publicly accessible.
+
+### 4.2. Copying the application files
+
+Extract the distribution archive and copy its contents to the appropriate directory on the web server.
+
+For example, an Apache installation on Ubuntu could use the following directory:
+
+```text
+/var/www/html/voclab/
+```
+
+Preserve the directory structure. Ensure that the PHP files, resources in `assets/`, third-party libraries in `assets/vendor/`, configuration template `config/config.example.php`, SQL schema and hidden `.htaccess` files have been transferred.
+
+The `docs/` directory contains the application manuals and several sample vocabularies, available in `docs/examples/`.
+
+These files can be used to become familiar with VocLab and test its import, validation and export procedures. However, they are not required to run the application.
+
+### 4.3. Creating the database
+
+Create a separate database and a dedicated MySQL account for VocLab.
+
+In the following example, replace the password placeholder with your own password:
+
+```sql
+CREATE DATABASE voclab
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'voclab_user'@'localhost'
+IDENTIFIED BY 'REPLACE_WITH_YOUR_PASSWORD';
+
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES
+ON voclab.*
+TO 'voclab_user'@'localhost';
+```
+
+If MySQL is running on a different server, adjust the host from which the database connection is authorized.
+
+If the database and account are provided by a hosting service, use the connection details supplied for that installation.
+
+### 4.4. General configuration
+
+The VocLab distribution includes the `config/config.example.php` file as a configuration template. For security reasons, the final configuration file is not distributed, as it contains information specific to each installation.
+
+Create a copy of `config/config.example.php` in the same directory and name it `config.php`.
+
+On Linux systems, this can be done by running the following command from the VocLab root directory:
+
+```bash
+cp config/config.example.php config/config.php
+```
+
+This operation can also be performed using a file manager or an FTP client.
+
+Edit `config/config.php` to specify the MySQL connection details, the public URL of the application and the email sender information.
+
+Example:
+
+```php
+<?php
+
+return [
+    'db_host' => 'localhost',
+    'db_name' => 'voclab',
+    'db_user' => 'voclab_user',
+    'db_pass' => 'REPLACE_WITH_CONFIGURED_PASSWORD',
+    'db_charset' => 'utf8mb4',
+
+    'app_name' => 'voclab',
+    'app_url' => 'https://example.org/voclab',
+
+    'mail_from' => 'noreply@example.org',
+    'mail_from_name' => 'VocLab',
+];
+```
+
+| Parameter | Description |
+|---|---|
+| `db_host` | Address of the MySQL server. |
+| `db_name` | Database name. |
+| `db_user` | MySQL connection username. |
+| `db_pass` | Password of the MySQL account. |
+| `db_charset` | Character set used for the database connection. |
+| `app_name` | Application identifier. |
+| `app_url` | Full public URL of the application, without a trailing slash. Also used to generate password recovery links. |
+| `mail_from` | Email address used as the sender. |
+| `mail_from_name` | Name displayed as the email sender. |
+
+The `config/config.php` file contains sensitive information and must not be shared or included in public repositories. Preserve the local configuration file when updating VocLab.
+
+### 4.5. Database initialization
+
+When a new, empty database is used, VocLab automatically creates the required tables from `sql/schema.sql` during the first database connection.
+
+The initial schema includes tables for users, vocabularies, vocabulary assignments and password recovery, as well as an initial administrator account.
+
+To update an existing installation containing data, follow the procedure described in [Backup and maintenance](#10-backup-and-maintenance).
+
+### 4.6. Email configuration
+
+VocLab uses PHPMailer and a local `sendmail`-compatible mail transfer agent, such as Postfix.
+
+The PHPMailer library is included in `assets/vendor/phpmailer/`. The executable used is:
+
+```text
+/usr/sbin/sendmail
+```
+
+Ensure that the mail transfer agent is operational, that the PHP process can execute `sendmail`, and that the sender specified in `config/config.php` is valid for the mail server.
+
+This mechanism allows emails to be sent without storing SMTP credentials in VocLab.
+
+Once a test account has been created:
+
+1. Open the sign-in form.
+2. Select **Forgot your password?**
+3. Enter the email address of the test account and request password recovery.
+4. Check that the message is received and that the link opens the correct installation.
+5. Complete the password reset process and verify that it is possible to sign in using the new password.
+
+If the email is not received, check the mail transfer agent logs and the recipient's spam folder.
+
+### 4.7. Directory protection
+
+Preserve the `.htaccess` files located in internal directories and ensure that Apache applies their rules.
+
+Before making the installation publicly accessible, verify that direct web access to `config/config.php` and other protected internal files is denied.
+
+Store MySQL dumps, configuration backups and temporary files containing application data outside the public web directory.
+
+## 5. First run
+
+### 5.1. Initial administrator configuration
+
+The initial database schema creates an `admin` account whose password has not yet been configured.
+
+When VocLab is opened for the first time, a form is displayed requesting the administrator's full name, email address and password. The password must be confirmed.
+
+The `admin` username is fixed during this procedure. Once the information has been saved, the administrator can sign in using the newly configured password.
+
+### 5.2. Signing in
+
+Sign in using a username or email address and the corresponding password.
+
+The application displays the available operations according to the role assigned to the account.
+
+### 5.3. Initial checks
+
+1. Sign in and sign out using the administrator account.
+2. Open **User management** and create a test account.
+3. Import one of the sample CSV vocabularies included in `docs/examples/`, edit it, validate its content and export it.
+4. Import `docs/examples/unesco.rdf` or `docs/examples/stw_enriched.ttl` and verify that the import report can be viewed and downloaded.
+5. Change the user interface language and test password recovery.
+
+## 6. User administration
+
+### 6.1. Accessing user management
+
+Users with the `admin` role have access to the **User management** section.
+
+From this section, administrators can view, create, edit and delete user accounts. The list distinguishes between administrators and regular users and displays the operations available for each account.
+
+### 6.2. Creating users
+
+The user creation form allows a single account or a batch of accounts to be created, for example, at the beginning of a teaching activity.
+
+Enter one line per user, containing six comma-separated fields in the following order:
+
+```text
+username,full_name,email,password,role,preferred_language
+```
+
+Example of two user records:
+
+```csv
+student001,Alice Smith,alice.smith@example.org,TemporaryPassword01,user,en
+student002,James Brown,james.brown@example.org,TemporaryPassword02,user,en
+```
+
+| Field | Description |
+|---|---|
+| `username` | Identifier used to sign in. |
+| `full_name` | Full name of the user. |
+| `email` | Email address. |
+| `password` | Initial password, containing at least eight characters. |
+| `role` | User role: `admin` or `user`. |
+| `preferred_language` | Preferred user interface language. |
+
+Enter the records in **User management**, execute the account creation process and review the results.
+
+VocLab checks the required fields, email address format, user roles and duplicate records. If errors are detected in the batch, the application reports the issues and stops the account creation process.
+
+### 6.3. Recommendations for educational environments
+
+Use a naming convention that makes it easy to identify groups of accounts, for example, `student001`, `student002` and `student003`.
+
+Assign each student an individual account with the `user` role, a unique password and a valid email address.
+
+Provide initial credentials individually and restrict the `admin` role to those responsible for managing the installation.
+
+### 6.4. Editing users
+
+In **User management**, select **Edit** next to the corresponding account.
+
+The form allows the username, full name, email address, role and preferred language to be modified.
+
+To change the password, enter and confirm the new password. If both password fields are left empty, the existing password is retained.
+
+Save the form to apply the changes.
+
+### 6.5. Assigning roles
+
+Assigning the `admin` role grants global permissions over user accounts and vocabularies.
+
+Assigning the `user` role restricts vocabulary management to those vocabularies assigned to that account.
+
+The initial `admin` account is subject to restrictions that protect its username and role.
+
+### 6.6. Deleting users
+
+Locate the account in **User management**, select **Delete** and confirm the operation.
+
+VocLab prevents the deletion of the initial `admin` account and any accounts that still have associated vocabularies.
+
+Review these associations before deleting an account. The user interface in this version does not provide a dedicated operation for transferring vocabularies between users.
+
+Account deletion is permanent.
+
+## 7. Vocabulary administration
+
+### 7.1. Accessing vocabularies
+
+The home page displays the vocabularies accessible to the user.
+
+Administrators can manage all registered vocabularies. The vocabulary list provides access to browsing, editing, validation, export and deletion operations.
+
+### 7.2. Creating vocabularies
+
+To create a vocabulary, select **New vocabulary**, enter its metadata, attach the source file, select the visibility setting and save.
+
+VocLab processes the content and performs the corresponding validation checks.
+
+| Field | Description |
+|---|---|
+| Title | Name of the vocabulary. |
+| Description | Information about its content and purpose. |
+| Base URI | Identifier used as the base for resource URIs. |
+| Prefix | Optional abbreviation for the vocabulary. |
+| Available languages | Languages used in the vocabulary content. |
+| Source file | Tabular or RDF file containing the data to be imported. |
+| Visibility | Indicates whether the vocabulary can be publicly accessed once it is valid. |
+
+### 7.3. Import and storage
+
+VocLab supports tabular sources in CSV and TSV formats, as well as RDF vocabularies in Turtle (`.ttl`), N-Triples (`.nt`) and RDF/XML (`.rdf`, `.xml` or `.rdfxml`).
+
+The tabular model uses sixteen columns to describe concepts, collections, concept schemes and mappings to other vocabularies.
+
+The importer converts resources and recognized SKOS properties into the internal VocLab tabular format, which provides the basis for editing, validation and export.
+
+RDF properties not supported by the model may be discarded during import. Such occurrences are recorded in the corresponding import report.
+
+MySQL stores the vocabulary metadata and tabular content. For RDF imports, it also stores the filename, format and content of the original source, together with a JSON report.
+
+The report contains the validation results, statistics and warnings. It can be reopened from the vocabulary view and downloaded as a TXT file.
+
+VocLab retains the report of the most recent RDF import. Changes made through the table editor preserve this report.
+
+When the source file is replaced with another RDF file, the report of the new import is stored. When the source file is replaced with a tabular file, the previous RDF import report is removed.
+
+### 7.4. Editing vocabularies
+
+Both vocabulary metadata and content can be updated from the editing interface.
+
+There are two main operations:
+
+- **Replace source file.** Allows a tabular or RDF file to be imported, replacing the vocabulary content.
+- **Table editor.** Allows records to be edited directly through the Tabulator-based table editor.
+
+When changes are saved, VocLab validates the content again.
+
+The [VocLab User Guide](user-guide.en.md) describes how to use the table editor.
+
+### 7.5. Validation
+
+The validation process checks the data structure, identifiers, labels and languages.
+
+It also checks references between resources, hierarchical and associative relationships, and collection membership.
+
+VocLab reports any detected issues so that they can be corrected. Vocabularies that successfully pass these checks are identified as valid.
+
+If unresolved errors remain, review the validation report before publishing or exporting the vocabulary.
+
+### 7.6. Publishing vocabularies
+
+Private vocabularies require the appropriate viewing permissions.
+
+For a vocabulary to be accessible without signing in, it must be **marked as public** and **have successfully passed validation**.
+
+Administrators can change the visibility setting from the vocabulary editing interface.
+
+### 7.7. Exporting vocabularies
+
+| Format | Description |
+|---|---|
+| CSV | Comma-separated tabular data. |
+| TBL | Tab-separated tabular data. |
+| Turtle | RDF representation using Turtle syntax. |
+| RDF/XML | RDF representation using XML syntax. |
+
+Exporting a vocabulary requires it to be valid and the user to have the appropriate viewing permissions.
+
+Valid public vocabularies can also be exported without signing in.
+
+### 7.8. Deleting vocabularies
+
+Locate the vocabulary in the vocabulary list, select **Delete** and confirm the operation.
+
+This operation also removes its associations with user accounts.
+
+Before deleting a vocabulary that needs to be preserved, export it or verify that a backup is available.
+
+The user interface does not provide an operation to undo vocabulary deletion.
+
+## 8. Customizing VocLab
+
+### 8.1. Customizing the user interface
+
+Make customizations in VocLab-specific files.
+
+Keep a copy of these changes so that they can be reapplied when updating the application.
+
+### 8.2. Visual styles
+
+VocLab-specific styles are defined in `assets/css/style.css`.
+
+This file allows colors, typography, spacing, headers and user interface components to be customized.
+
+To adjust the visual design, add or modify the VocLab CSS rules that complement Bootstrap.
+
+Test the changes on both desktop and mobile devices.
+
+### 8.3. Logo and graphical resources
+
+Graphical resources are located in `assets/img/`.
+
+When replacing a logo, the original filename can be retained to preserve existing references. If a different filename is used, update the corresponding references in the user interface.
+
+SVG is a suitable format for logos displayed at different resolutions.
+
+### 8.4. User interface components
+
+Common components, such as the header and the user identification area, are generated primarily by `app/layout.php`.
+
+This file also centralizes the loading of stylesheets and JavaScript libraries.
+
+Modifying these components may require knowledge of PHP and HTML. After applying the changes, verify that navigation and access to the application continue to work correctly.
+
+### 8.5. Customizing text and languages
+
+The distribution includes Spanish and English translations in `lang/es.php` and `lang/en.php`.
+
+Each file contains the keys used by the application and their translated values:
+
+```php
+return [
+    'language_name' => 'English',
+    'save' => 'Save',
+    'cancel' => 'Cancel',
+    // ...
+];
+```
+
+To modify a text string, edit its value while preserving the corresponding key.
+
+For example:
+
+```php
+'save' => 'Save changes',
+```
+
+To add a new language:
+
+1. Copy one of the existing language files and rename it using the corresponding language code, for example, `lang/fr.php`.
+2. Specify the name of the language in its own language using `language_name`, for example, `Français`.
+3. Translate the values while preserving all key identifiers.
+4. Save the file and verify that the language appears in the language selector.
+
+VocLab automatically detects the language files in `lang/`. If `language_name` is missing, the application uses the language code from the filename as a fallback.
+
+User interface languages are managed independently of the languages available in each vocabulary.
+
+### 8.6. Customizing third-party libraries
+
+Keep customizations in VocLab-specific stylesheets or scripts.
+
+This allows Bootstrap, Tabulator and other libraries in `assets/vendor/` to be replaced or updated without losing installation-specific customizations.
+
+## 9. Security
+
+### 9.1. Authentication and sessions
+
+VocLab uses PHP sessions to identify authenticated users.
+
+Administrative functions require the `admin` role. Operations involving vocabularies check the corresponding access permissions.
+
+Serve the application over HTTPS to protect credentials and sessions during communication with the server.
+
+### 9.2. Passwords
+
+VocLab stores passwords as hashes generated using PHP password functions.
+
+Administrators can set new passwords when creating or editing user accounts.
+
+Use a unique password for each account and provide initial credentials individually.
+
+### 9.3. Password recovery
+
+Users can request a temporary password recovery link by selecting **Forgot your password?**
+
+The link contains a token, remains valid for **30 minutes** and can only be used once.
+
+VocLab enforces a **60-second** interval between repeated password recovery requests for the same account while the corresponding record is retained.
+
+After a password has been reset, previous sessions are invalidated when their status is checked again.
+
+Expired tokens are removed when a new password recovery request is processed.
+
+### 9.4. Protection against unauthorized operations
+
+VocLab verifies account permissions and implements CSRF protection for operations that modify information.
+
+The Apache configuration must enforce the access restrictions described in [Installation and configuration](#4-installation-and-configuration).
+
+### 9.5. Security recommendations
+
+Restrict the `admin` role to users who require it, protect the local configuration file and store backups outside the public web directory.
+
+Keep the server software and third-party libraries up to date and review their logs when issues occur.
+
+## 10. Backup and maintenance
+
+### 10.1. Components to be backed up
+
+| Component | Contents |
+|---|---|
+| MySQL database | User accounts, roles, preferences, password hashes, vocabularies, assignments and, where applicable, the original RDF source and the most recent import report. |
+| Application files | PHP source code, local configuration, stylesheets, images, scripts, translations and third-party libraries. |
+
+Both components must be preserved to ensure that the installation can be restored.
+
+Protect configuration files and database dumps, as they contain credentials or user account data.
+
+### 10.2. Backing up MySQL
+
+If command-line access is available, a backup can be generated using `mysqldump`:
+
+```bash
+mysqldump \
+  -u mysql_user \
+  -p \
+  --single-transaction \
+  --default-character-set=utf8mb4 \
+  voclab > voclab_backup.sql
+```
+
+Replace `mysql_user` and `voclab` with the corresponding values for the installation.
+
+The command prompts for the password and generates a file containing the database structure and data.
+
+Store the file outside the public web directory.
+
+Including the date in the filename helps identify backups, for example:
+
+```text
+voclab_backup_2026-11-26.sql
+```
+
+### 10.3. Restoring the database
+
+To test the restoration process, use a previously created test database and an account with the required permissions:
+
+```bash
+mysql \
+  -u mysql_user \
+  -p \
+  voclab_restore < voclab_backup.sql
+```
+
+Replace `mysql_user` and `voclab_restore` with the corresponding values for the target environment.
+
+Ensure that the backup is compatible with the version of VocLab that will be used.
+
+After importing the database, verify user access and check that vocabularies and reports can be viewed.
+
+### 10.4. Updating VocLab
+
+1. Back up the MySQL database and application files.
+2. Preserve the local configuration and customizations.
+3. Review the changes introduced by the new distribution, including any changes to the MySQL schema.
+4. Follow the update instructions for the new version and replace the application files.
+5. Restore or adapt the local configuration.
+6. Verify that users can sign in, browse existing vocabularies and use the features affected by the update.
+
+The `sql/schema.sql` file is used to initialize new installations.
+
+When updating an existing installation containing data, apply the database schema changes corresponding to the version being deployed.
+
+For installations created before persistent RDF import reports were introduced, check whether the `voclab_vocabularies` table contains the following fields:
+
+- `original_format`
+- `original_content`
+- `import_report`
+
+If any of these fields are missing, apply the corresponding schema update.
+
+Afterwards, import an RDF vocabulary and verify that the report can be reopened and downloaded as a TXT file.
+
+### 10.5. Updating third-party libraries
+
+Consult the official repository of the library, download a compatible version, retain a copy of the files bundled with VocLab and test the replacement in a test environment.
+
+Verify the features affected by the update.
+
+For example, test the table editor when updating Tabulator, visualizations when updating D3.js, email delivery when updating PHPMailer, and RDF import when updating HARDf.
+
+### 10.6. Error logs
+
+When an issue occurs, consult the Apache, PHP, MySQL or mail transfer agent logs, depending on the affected feature.
+
+For an Apache installation on Ubuntu, the error log can be viewed using:
+
+```bash
+sudo tail -n 50 /var/log/apache2/error.log
+```
+
+The actual location of the log depends on the server configuration.
+
+If PHP runs through PHP-FPM, also consult the logs of that service.
+
+## 11. Troubleshooting
+
+| Issue | What to check |
+|---|---|
+| Unable to connect to MySQL or create database tables | Review the connection settings in `config/config.php`, MySQL availability and account permissions. Check whether the database has been partially initialized. |
+| A file cannot be uploaded | Check its size and the upload limits of the PHP environment running VocLab. |
+| RDF/XML import fails | Ensure that the `XMLReader` and `DOM` PHP extensions are enabled. Review the import message and the error log. |
+| The RDF import report is not displayed | Check whether the most recent source file was RDF and whether the database schema corresponding to the installed version has been applied. |
+| The password recovery email is not received | Check the account email address, sender information and mail transfer agent logs. |
+| The password recovery link does not work | Verify `app_url` and use the complete link. If it has expired or has already been used, request a new one. |
+| A user account cannot be deleted | Check whether it is the initial `admin` account or whether it still has associated vocabularies. |
+| A public vocabulary is not displayed or cannot be exported | Check its validation status, visibility and viewing permissions. |
+| Styles, icons or controls are missing | Ensure that the files in `assets/` have been copied and that the browser is not using an outdated cached version. |
+
+## 12. Final installation checklist
+
+- [ ] Apache serves VocLab over HTTPS and prevents access to protected internal files.
+- [ ] The local configuration contains the public URL and allows a connection to MySQL.
+- [ ] The initial administrator account has been configured and a test account can be created.
+- [ ] Vocabularies can be imported, edited, validated, browsed and exported.
+- [ ] RDF/XML import has been tested, including reopening and downloading the import report.
+- [ ] Password recovery has been tested using a test account.
+- [ ] The application files and MySQL database have been backed up, and the restoration process has been tested.

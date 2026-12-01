@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+
+message: "If you use VocLab in your research, teaching or software development, please cite it using the following metadata."
+
+title: "VocLab"
+
+type: software
+
+authors:
+  - family-names: "Pastor-Sánchez"
+    given-names: "Juan-Antonio"
+    affiliation: "University of Murcia"
+    orcid: "https://orcid.org/0000-0002-1677-1059"
+
+version: "1.0.0"
+
+license: MIT
+
+abstract: >-
+  VocLab is an open-source web application for creating, managing,
+  validating, exploring and publishing SKOS controlled vocabularies,
+  including thesauri, taxonomies, concept schemes and other knowledge
+  organization systems. It combines a tabular data model with Semantic
+  Web technologies, supporting multilingual vocabulary editing,
+  semantic relationships, external mappings, RDF import and export,
+  graph visualization, statistical analysis and public access to
+  validated vocabularies. VocLab is designed for teaching, research
+  and professional applications in knowledge organization,
+  information science and semantic interoperability.
+
+keywords:
+  - SKOS
+  - RDF
+  - Controlled vocabularies
+  - Knowledge organization systems
+  - Knowledge organization
+  - Thesauri
+  - Taxonomies
+  - Concept schemes
+  - Semantic Web
+  - Linked Data
+  - Knowledge graphs
+  - Semantic interoperability
+  - Information retrieval
+  - Information science
+  - Digital humanities
+  - Vocabulary management

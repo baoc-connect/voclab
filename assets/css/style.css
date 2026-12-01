@@ -1,0 +1,1045 @@
+/**
+ * VocLab main stylesheet.
+ *
+ * This file defines the visual identity and layout refinements of the VocLab
+ * interface, extending Bootstrap with application-specific styles for the
+ * header, dashboard cards, vocabulary forms, table editor, vocabulary viewer,
+ * graph modal, statistics modal, language selector and responsive behavior.
+ */
+
+/* Base document styles */
+
+body {
+	font-family: Arial, sans-serif;
+	margin: 20px;
+}
+
+a {
+	color: #0645ad;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+th,
+td {
+	padding: 6px;
+	border: 1px solid #ccc;
+	vertical-align: top;
+}
+
+hr {
+	margin: 20px 0;
+}
+
+.error {
+	color: red;
+}
+
+.success {
+	color: green;
+}
+
+
+/* General navigation and feedback elements */
+
+.top-menu {
+	margin-bottom: 15px;
+}
+
+.vocabulary-title {
+	margin-top: 20px;
+	margin-bottom: 20px;
+}
+
+
+/* Vocabulary detail page layout */
+
+.vocabulary-view-page {
+	height: 100vh;
+	margin: 0;
+	overflow: hidden;
+	padding: 20px;
+	box-sizing: border-box;	
+}
+
+.vocabulary-view-container {
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.vocabulary-view-main {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.voclab-layout {
+	display: grid;
+	grid-template-columns: minmax(280px, 30%) 1fr;
+	gap: 20px;
+	align-items: stretch;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.voclab-left,
+.voclab-right {
+	min-height: 0;
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+.voclab-left.card,
+.voclab-right.card {
+	height: 100%;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.voclab-left .card-body {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.voclab-left .tabs {
+	flex: 0 0 auto;
+}
+
+#left-panel {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding-right: 0.25rem;
+}
+
+
+.voclab-right .card-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+
+/* Responsive layout for the vocabulary detail page */
+
+@media (max-width: 900px) {
+	.vocabulary-view-container {
+		min-height: auto;
+		display: block;
+	}
+
+	.vocabulary-view-main {
+		display: block;
+		min-height: 0;
+	}
+
+	.voclab-layout {
+		display: block;
+		height: auto;
+		min-height: 0;
+	}
+
+	.voclab-left,
+	.voclab-right,
+	.voclab-left.card,
+	.voclab-right.card {
+		height: auto;
+		max-height: none;
+		overflow-y: visible;
+		margin-bottom: 20px;
+	}
+
+	.voclab-left .card-body,
+	.voclab-right .card-body {
+		overflow-y: visible;
+	}
+
+	.tabs.btn-group {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+	}
+
+	.tabs.btn-group .btn {
+		width: 100%;
+		border-radius: 0.375rem !important;
+		margin-bottom: 4px;
+	}
+
+	.search-box .btn {
+		width: 100%;
+	}
+}
+
+
+/* Vocabulary viewer navigation and resource lists */
+
+.tabs {
+	margin-bottom: 15px;
+}
+
+.tabs button {
+	padding: 8px 12px;
+	cursor: pointer;
+}
+
+.tabs button.active {
+	font-weight: bold;
+}
+
+.resource-list ul,
+.hierarchy-list ul,
+.group-list ul,
+.detail-section ul,
+.search-results ul {
+	list-style-type: none;
+	padding-left: 0;
+}
+
+.hierarchy-list ul ul {
+	padding-left: 20px;
+}
+
+.resource-link {
+	cursor: pointer;
+	color: #0645ad;
+}
+
+/* Vocabulary resource links in viewer panels */
+
+.voclab-left .resource-link,
+.voclab-right .resource-link,
+.voclab-right .detail-section a {
+	color: #0645ad;
+	text-decoration: none;
+	border-radius: 0.25rem;
+	line-height: 1.35;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.voclab-left .resource-link:hover,
+.voclab-left .resource-link:focus,
+.voclab-right .resource-link:hover,
+.voclab-right .resource-link:focus,
+.voclab-right .detail-section a:hover,
+.voclab-right .detail-section a:focus {
+	background-color: #0d6efd;
+	color: #ffffff;
+	text-decoration: none;
+}
+
+/* A-Z links: full-width clickable rows */
+
+.voclab-left .resource-list .resource-link {
+	display: block;
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+}
+
+/* Hierarchy links: keep inline layout with toggle and count */
+
+.voclab-left .hierarchy-list .resource-link {
+	display: inline-flex;
+	width: auto;
+	padding: 0.15rem 0.35rem;
+	align-items: center;
+}
+
+/* Group links: keep inline layout unless they are rendered as A-Z resources */
+
+.voclab-left .group-list .resource-link {
+	display: inline-flex;
+	width: auto;
+	padding: 0.15rem 0.35rem;
+	align-items: center;
+}
+
+/* Right panel links, including external equivalences: full-width clickable rows */
+
+.voclab-right .resource-link,
+.voclab-right .detail-section a {
+	display: block;
+	width: 100%;
+	padding: 0.35rem 0.5rem;
+}
+
+.search-box {
+	margin-bottom: 20px;
+	padding-bottom: 15px;
+	border-bottom: 1px solid #ccc;
+}
+
+
+/* Inline deletion forms */
+
+.inline-delete-form {
+	display: inline-block;
+	margin: 0;
+}
+
+.delete-button {
+	white-space: nowrap;
+}
+
+
+/* Application logo heading */
+
+.app-logo {
+	margin: 0 0 15px 0;
+}
+
+.app-logo > a {
+	display: block;
+	width: 220px;
+	height: 80px;
+
+	background-image: url("../img/voclab.png");
+	background-repeat: no-repeat;
+	background-position: left center;
+	background-size: contain;
+
+	cursor: pointer;
+}
+
+
+/* Accessibility helpers */
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+
+/* Language selector */
+
+.language-selector {
+	margin: 0 0 15px 0;
+}
+
+.language-selector label {
+	margin-right: 6px;
+}
+
+.language-selector select {
+	padding: 3px 6px;
+}
+
+
+/* Hierarchical tree controls */
+
+.tree-list,
+.tree-list ul {
+	list-style-type: none;
+	padding-left: 0;
+	margin-left: 0;
+}
+
+.tree-list ul {
+	padding-left: 22px;
+	margin-top: 4px;
+}
+
+.tree-node {
+	margin: 3px 0;
+}
+
+.tree-toggle {
+	width: 22px;
+	height: 22px;
+	margin-right: 4px;
+	padding: 0;
+	border: 1px solid #aaa;
+	background: #f5f5f5;
+	cursor: pointer;
+	line-height: 18px;
+	text-align: center;
+	font-weight: bold;
+	border-radius: 4px;
+}
+
+
+.tree-toggle-collection {
+	background: #e8d5ad;
+	border-color: #c9b58d;
+}
+
+
+
+.tree-spacer {
+	display: inline-block;
+	width: 28px;
+}
+
+.tree-label {
+	vertical-align: middle;
+}
+
+
+.tree-count {
+	color: #666;
+	font-size: 0.9em;
+}
+
+
+/* Password visibility controls */
+
+.password-toggle-button {
+	border-color: #dee2e6 !important;
+	background-color: #fff;
+	color: #6c757d;
+}
+
+.password-toggle-button:hover,
+.password-toggle-button:focus {
+	background-color: #f8f9fa;
+	color: #495057;
+	border-color: #dee2e6 !important;
+}
+
+.password-toggle-button:active {
+	background-color: #e9ecef !important;
+	border-color: #dee2e6 !important;
+	color: #495057 !important;
+}
+
+
+/* Header user area */
+
+.app-header-user-area {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.5rem;
+}
+
+.app-header-user-row {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 0.75rem;
+	text-align: right;
+}
+
+.app-user-info {
+	line-height: 1.2;
+}
+
+.app-user-name {
+	font-weight: 600;
+}
+
+.app-user-role {
+	font-size: 0.875rem;
+	color: #6c757d;
+}
+
+.app-header-language {
+	display: flex;
+	justify-content: flex-end;
+}
+
+
+/* Responsive header user area */
+
+@media (max-width: 768px) {
+	.app-header-user-area {
+		align-items: stretch;
+		width: 100%;
+	}
+
+	.app-header-user-row {
+		justify-content: space-between;
+		text-align: left;
+	}
+
+	.app-header-language {
+		justify-content: stretch;
+	}
+
+	.app-header-language .language-selector {
+		width: 100%;
+	}
+}
+
+
+/* Header logout icon */
+
+.app-logout-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	color: #6c757d;
+	text-decoration: none;
+	line-height: 1;
+}
+
+.app-logout-button i {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 2rem;
+	line-height: 1;
+	-webkit-text-stroke: 0.2px currentColor;
+	transition:
+		transform 0.15s ease,
+		color 0.15s ease;
+}
+
+.app-logout-button:hover,
+.app-logout-button:focus {
+	color: #0d6efd;
+	text-decoration: none;
+}
+
+.app-logout-button:hover i,
+.app-logout-button:focus i {
+	transform: translateX(5px);
+	font-weight: bolder;
+}
+
+
+
+/* Vocabulary resource detail sections */
+
+.detail-section {
+	margin: 1.35rem 0;
+}
+
+.detail-section h4 {
+	margin: 0 0 0.65rem 0;
+	padding: 0.45rem 0.75rem;
+	border-left: 4px solid #2563eb;
+	border-bottom: 1px solid #dbe3ef;
+	background: #f3f7fc;
+	color: #1f2937;
+	font-size: 1rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.detail-section p,
+.detail-section ul {
+	margin-top: 0;
+	margin-bottom: 0;
+	padding-left: 0.85rem;
+}
+
+.detail-section em {
+	color: #6b7280;
+	font-size: 0.9rem;
+}
+
+.uri {
+	display: inline-block;
+	margin-top: 0.2rem;
+	padding: 0.25rem 0.4rem;
+	border-radius: 0.25rem;
+	background: #f3f4f6;
+	color: #374151;
+	font-family: monospace;
+	font-size: 0.9rem;
+	word-break: break-all;
+}
+
+
+.detail-section ul {
+	margin-top: 0.2rem;
+	padding-left: 1.25rem;
+}
+
+.detail-section li {
+	padding: 0.35rem 0;
+	line-height: 1.45;
+}
+
+.detail-section li + li {
+	border-top: 1px dotted #dddddd;
+}
+
+.detail-section li::marker {
+	color: #dddddd;
+}
+
+/* Vocabulary grid editor */
+
+.vocabulary-grid-toolbar {
+	margin-bottom: 1rem;
+}
+
+#vocabulary-grid {
+	border: 1px solid #dee2e6;
+	border-radius: 0.375rem;
+	overflow: hidden;
+}
+
+#vocabulary-grid .tabulator-header {
+	background-color: #f8f9fa;
+	border-bottom: 1px solid #dee2e6;
+}
+
+#vocabulary-grid .tabulator-col-title {
+	font-weight: 600;
+	color: #212529;
+}
+
+#vocabulary-grid .tabulator-cell {
+	font-size: 0.92rem;
+}
+
+#vocabulary-grid .tabulator-row.tabulator-selected {
+	background-color: #e7f1ff;
+}
+
+#vocabulary-grid .tabulator-row.tabulator-selected:hover {
+	background-color: #dbeafe;
+}
+
+#vocabulary-grid .tabulator-header-filter input {
+	width: 100%;
+	padding: 0.2rem 0.35rem;
+	border: 1px solid #ced4da;
+	border-radius: 0.25rem;
+	font-size: 0.85rem;
+}
+
+#vocabulary-grid .tabulator-editing {
+	border: 2px solid #0d6efd !important;
+}
+
+.grid-editor-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.grid-editor-help {
+	font-size: 0.925rem;
+	color: #6c757d;
+}
+
+@media (max-width: 767.98px) {
+	.grid-editor-actions {
+		width: 100%;
+	}
+
+	.grid-editor-actions .btn {
+		flex: 1 1 auto;
+	}
+}
+
+/* Tabulator cell rendering refinements */
+
+#vocabulary-grid .tabulator-cell {
+	white-space: pre-line;
+	line-height: 1.35;
+}
+
+/* Hide Tabulator native pagination.
+   VocLab uses custom Bootstrap pagination above and below the grid. */
+
+#vocabulary-grid .tabulator-footer {
+	display: none;
+}
+
+/* Custom Bootstrap-style grid pagination */
+
+.voclab-grid-pagination {
+	padding: 0.5rem 0.75rem;
+	border: 1px solid #dee2e6;
+	border-radius: 0.375rem;
+	background: #f8f9fa;
+}
+
+.voclab-grid-pagination-top {
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.voclab-grid-pagination-bottom {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+}
+
+.voclab-grid-pagination-inner {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.voclab-grid-pagination-left,
+.voclab-grid-pagination-right {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.voclab-grid-pagination-buttons .btn {
+	min-width: 2.25rem;
+}
+
+.voclab-grid-pagination-ellipsis {
+	pointer-events: none;
+}
+
+.voclab-grid-page-size {
+	width: auto;
+	min-width: 5rem;
+}
+
+.voclab-grid-pagination-info {
+	white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+	.voclab-grid-pagination-inner {
+		align-items: stretch;
+	}
+
+	.voclab-grid-pagination-left,
+	.voclab-grid-pagination-right {
+		width: 100%;
+		justify-content: space-between;
+	}
+
+	.voclab-grid-pagination-buttons {
+		flex-wrap: wrap;
+	}
+
+	.voclab-grid-pagination-buttons .btn {
+		min-width: 2rem;
+	}
+
+	.voclab-grid-page-size {
+		min-width: 4.5rem;
+	}
+}
+
+/* Vocabulary graph panel */
+
+.voclab-graph-panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+#vocabulary-graph {
+	width: 100%;
+	height: 65vh;
+	min-height: 520px;
+	border: 1px solid #dee2e6;
+	border-radius: 0.375rem;
+	background: #ffffff;
+	overflow: hidden;
+}
+
+.voclab-graph-legend-line-hierarchy {
+	border-color: #6c757d;
+}
+
+.voclab-graph-legend-line-related {
+	border-color: #0d6efd;
+}
+
+
+/* Graph access card */
+
+.voclab-graph-access {
+	border: 1px solid #dee2e6 !important;
+	background: #f8f9fa !important;
+}
+
+.voclab-graph-access .card-body {
+	padding: 1.25rem;
+}
+
+.voclab-graph-access h3 {
+	color: #212529;
+}
+
+/* Graph modal */
+
+.voclab-graph-modal-body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 1rem;
+	min-height: 0;
+}
+
+.voclab-graph-modal-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid #dee2e6;
+	border-radius: 0.375rem;
+	background: #f8f9fa;
+}
+
+#vocabulary-graph-modal-canvas {
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: calc(100vh - 155px);
+	border: 1px solid #dee2e6;
+	border-radius: 0.375rem;
+	background: #ffffff;
+	overflow: hidden;
+}
+
+/* Graph legend */
+
+.voclab-graph-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 1rem;
+	font-size: 0.875rem;
+	color: #495057;
+}
+
+.voclab-graph-legend span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.voclab-graph-legend-line {
+	display: inline-block;
+	width: 2rem;
+	height: 0;
+	border-top-width: 3px;
+	border-top-style: solid;
+}
+
+
+.voclab-graph-legend-line-related {
+	border-top-style: dashed;
+}
+
+/* Graph tooltip */
+
+.voclab-graph-tooltip {
+	position: fixed;
+	z-index: 2000;
+	max-width: 280px;
+	padding: 0.35rem 0.5rem;
+	border-radius: 0.375rem;
+	background: rgba(33, 37, 41, 0.94);
+	color: #ffffff;
+	font-size: 0.8125rem;
+	line-height: 1.25;
+	pointer-events: none;
+	box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.2);
+}
+
+/* Modal refinements */
+
+#vocabulary-graph-modal .modal-header {
+	align-items: flex-start;
+	gap: 1rem;
+}
+
+#vocabulary-graph-modal .modal-content {
+	min-height: 100vh;
+}
+
+#vocabulary-graph-modal .modal-body {
+	overflow: hidden;
+}
+
+
+/* Graph tooltip */
+
+@media (max-width: 767.98px) {
+	.voclab-graph-modal-body {
+		padding: 0.75rem;
+	}
+
+	#vocabulary-graph-modal-canvas {
+		min-height: calc(100vh - 175px);
+	}
+
+	.voclab-graph-modal-toolbar {
+		align-items: flex-start;
+	}
+}
+
+
+/* D3 force graph */
+
+.voclab-d3-graph-svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+	background: #ffffff;
+	cursor: grab;
+}
+
+.voclab-d3-graph-svg:active {
+	cursor: grabbing;
+}
+
+.voclab-d3-link {
+	fill: none;
+	stroke-opacity: 0.75;
+	pointer-events: none;
+}
+
+.voclab-d3-link-hierarchy {
+	stroke: #6c757d;
+	stroke-width: 1.8px;
+}
+
+.voclab-d3-link-related {
+	stroke: #0d6efd;
+	stroke-width: 1.4px;
+	stroke-dasharray: 5 4;
+	stroke-opacity: 0.6;
+}
+
+.voclab-d3-node {
+	cursor: pointer;
+}
+
+.voclab-d3-node circle {
+	stroke: #ffffff;
+	stroke-width: 1.5px;
+}
+
+.voclab-d3-node-root circle {
+	fill: #198754;
+	stroke: #146c43;
+	stroke-width: 3px;
+}
+
+.voclab-d3-node-has-children circle {
+	fill: #6c757d;
+	stroke: #ced4da;
+	stroke-width: 3px;
+}
+
+.voclab-d3-node-leaf circle {
+	fill: #adb5bd;
+}
+
+
+
+.voclab-d3-node-collection circle {
+	fill: #e8d5ad;
+	stroke: #a58b59;
+	stroke-width: 2.5px;
+}
+.voclab-d3-link-member {
+	stroke: #a58b59;
+	stroke-width: 1.8px;
+	stroke-dasharray: 2 3;
+}
+
+.voclab-d3-node:hover circle {
+	stroke: #0d6efd;
+	stroke-width: 3px;
+}
+
+.voclab-d3-arrow-hierarchy {
+	fill: #6c757d;
+}
+
+.voclab-d3-label {
+	font-size: 11px;
+	fill: #212529;
+	pointer-events: auto;
+	paint-order: stroke;
+	stroke: #ffffff;
+	stroke-width: 3px;
+	stroke-linejoin: round;
+}
+
+.voclab-d3-label-link {
+	cursor: pointer;
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+}
+
+
+/* Vocabulary statistics modal */
+
+.voclab-statistics-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+@media (max-width: 767.98px) {
+	.voclab-statistics-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.voclab-stat-card {
+	border: 1px solid #dee2e6;
+	border-radius: 0.5rem;
+	padding: 1rem;
+	background: #ffffff;
+}
+
+.voclab-stat-section {
+	font-size: 0.75rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #6c757d;
+	margin-bottom: 0.35rem;
+}
+
+.voclab-stat-value {
+	font-size: 1.5rem;
+	font-weight: 700;
+	color: #212529;
+	line-height: 1.2;
+}
+
+.voclab-stat-label {
+	font-weight: 600;
+	margin-top: 0.35rem;
+	color: #212529;
+}
+
+.voclab-stat-description {
+	font-size: 0.875rem;
+	color: #6c757d;
+	margin-top: 0.35rem;
+}
+/* Collection membership legend */
+.voclab-graph-legend-line-member {
+	border-color: #a58b59;
+	border-top-style: dotted;
+}

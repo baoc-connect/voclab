@@ -1,0 +1,51 @@
+# Automatically normalize text files
+* text=auto
+
+# Source code
+*.php text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.sql text eol=lf
+*.sh text eol=lf
+
+# Documentation and configuration
+*.md text eol=lf
+*.txt text eol=lf
+*.cff text eol=lf
+*.json text eol=lf
+*.xml text eol=lf
+*.htaccess text eol=lf
+
+# Vocabulary files
+*.csv text eol=lf
+*.tsv text eol=lf
+*.tbl text eol=lf
+*.ttl text eol=lf
+*.nt text eol=lf
+*.rdf text eol=lf
+*.rdfxml text eol=lf
+
+# Vector graphics
+*.svg text eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.zip binary
+*.gz binary
+
+# Exclude repository-specific files from distribution archives
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
