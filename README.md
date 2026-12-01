@@ -2,6 +2,8 @@
 
 # VocLab
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365)
+
 **An open-source web application for creating, managing, validating and publishing SKOS controlled vocabularies.**
 
 ## Overview

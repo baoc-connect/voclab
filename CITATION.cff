@@ -2,7 +2,7 @@ cff-version: 1.2.0
 
 message: "If you use VocLab in your research, teaching or software development, please cite it using the following metadata."
 
-title: "VocLab"
+title: "VocLab: SKOS Controlled Vocabulary Management"
 
 type: software
 
@@ -13,6 +13,14 @@ authors:
     orcid: "https://orcid.org/0000-0002-1677-1059"
 
 version: "1.0.0"
+
+date-released: "2026-12-01"
+
+doi: "10.5281/zenodo.24729366"
+
+repository-code: "https://github.com/baoc-connect/voclab"
+
+url: "https://doi.org/10.5281/zenodo.24729365"
 
 license: MIT
 
