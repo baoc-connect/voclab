@@ -4,7 +4,7 @@
 
 # VocLab
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365) [![Online Demo](https://img.shields.io/badge/Online_Demo-VocLab-blue)](https://gicd4.atica.um.es/voclab)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365) [![Online Demo](https://img.shields.io/badge/Online_Demo-VocLab-blue)](https://gicd4.atica.um.es/voclab) [![AI Assisted - Human Led](https://img.shields.io/badge/AI%20Assisted-Human%20Led-00897B)](#responsible-use-of-artificial-intelligence)
 
 **An open-source web application for creating, managing, validating and publishing SKOS controlled vocabularies.**
 
@@ -207,6 +207,14 @@ If you use VocLab in research, teaching or software development, please cite the
 Citation metadata is available in [CITATION.cff](CITATION.cff).
 
 When available, include the DOI associated with the corresponding release.
+
+## Responsible use of artificial intelligence
+
+The development of VocLab has been assisted by generative artificial intelligence tools to support software design, programming, code review, technical problem-solving and documentation.
+
+Conceptual design, decisions regarding software architecture and functionality, as well as code review, adaptation, integration and validation, are carried out under human supervision.
+
+The use of these tools reflects a commitment to the responsible, critical and transparent use of artificial intelligence in software development, maintaining human responsibility for the quality, functionality and evolution of the project.
 
 ## License
 
