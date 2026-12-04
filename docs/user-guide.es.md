@@ -13,15 +13,15 @@
 - [2. Acceso a VocLab](#2-acceso-a-voclab)
 - [3. Página principal y navegación](#3-página-principal-y-navegación)
 - [4. Creación de vocabularios](#4-creación-de-vocabularios)
-- [5. Estructura de los archivos CSV y TSV](#5-estructura-y-organización-de-los-datos)
--  [6. Gestión de conceptos y etiquetas](#6-gestión-de-conceptos-y-etiquetas)
+- [5. Estructura y organización de los datos](#5-estructura-y-organización-de-los-datos)
+- [6. Gestión de conceptos y etiquetas](#6-gestión-de-conceptos-y-etiquetas)
 - [7. Relaciones semánticas](#7-relaciones-semánticas)
 - [8. Esquemas de conceptos y colecciones](#8-esquemas-de-conceptos-y-colecciones)
-- [9. Identificadores externos y equivalencias](#9-identificadores-externos-y-equivalencias)
+- [9. Correspondencias con otros vocabularios](#9-correspondencias-con-otros-vocabularios)
 - [10. Edición de vocabularios](#10-edición-de-vocabularios)
 - [11. Validación y corrección de errores](#11-validación-y-corrección-de-errores)
-- [12. Consulta y visualización de vocabularios](#12-consulta-y-visualización-de-vocabularios)  
-- [13. Estadísticas del vocabulario](#13-estadísticas-e-indicadores)
+- [12. Consulta y visualización de vocabularios](#12-consulta-y-visualización-de-vocabularios)
+- [13. Estadísticas e indicadores](#13-estadísticas-e-indicadores)
 - [14. Exportación de vocabularios](#14-exportación-de-vocabularios)
 - [15. Eliminación de vocabularios](#15-eliminación-de-vocabularios)
 - [16. Gestión de permisos y colaboradores](#16-gestión-de-permisos-y-colaboradores)
@@ -151,19 +151,14 @@ Estas operaciones aparecen según el estado del vocabulario y los permisos del u
 
 ### Preparación de un vocabulario
 
-En VocLab, la creación de un vocabulario comienza con un proceso de importación de un archivo que describe sus recurso. Estos archivos pueden tener un formato tabular (.csv, .tsv, .txt, .tbl) que sigan el esquema propio de Voclab. También es posible utilizar archivos con un formato compatible con RDF como Turtle (.ttl), N-Triples (.nt) o RDF/XML (.rdf, .xml, .rdfxml).
+En VocLab se puede crear un vocabulario desde cero o importar uno existente. Para importarlo, se puede utilizar un archivo tabular con la estructura de VocLab (CSV, TSV, TXT o TBL) o un vocabulario SKOS en Turtle, N-Triples o RDF/XML.
 
-Una vez importado el vocabulario es posible editarlo utilizando el esquema tabular de la aplicación.
+1. Inicia sesión y pulsa **Nuevo vocabulario**.
+2. Introduce los metadatos del vocabulario.
+3. Deja vacío el campo **Fichero fuente** para crear un vocabulario desde cero. Si ya tienes un vocabulario, selecciona el archivo que quieres importar.
+4. Establece la visibilidad y pulsa **Guardar**.
 
-Para crear un vocabulario:
-
-1. Una vez identificado, pulsar sobre el botón  **Nuevo vocabulario**.
-3. Introducir los metadatos solicitados.
-4. Seleccionar el archivo con los datos del vocabulario.
-5. Establecer su visibilidad.
-6. Pulsar **Guardar**.
-
-VocLab procesará el contenido, realizará las comprobaciones de validación y almacenará el vocabulario.
+Si dejas vacío el campo **Fichero fuente**, VocLab crea un esquema de conceptos sin conceptos ni colecciones. El título se incorpora como etiqueta preferente y, si has escrito una descripción, esta se incorpora como definición del esquema. Ambos valores se registran en el primer idioma de la lista de idiomas disponibles. Después de guardar, abre el editor tabular para añadir los primeros recursos.
 
 El formulario de creación solicita los siguientes metadatos para el vocabulario.
 
@@ -199,15 +194,9 @@ Las advertencias permiten detectar elementos omitidos o transformados durante la
 
 ## 5. Estructura y organización de los datos
 
-VocLab utiliza un modelo tabular en el que cada fila representa un recurso. Los recursos admitidos son:
+VocLab utiliza un modelo tabular en el que cada fila representa un concepto, una colección o un esquema de conceptos. La primera fila del archivo contiene los nombres de las columnas. La plantilla tiene **dieciséis columnas**, que deben conservarse en el orden indicado aunque algunas celdas queden vacías.
 
-- Conceptos.
-- Colecciones.
-- Esquemas de conceptos.
-
-La primera fila contiene los nombres de las columnas. Cada fila posterior representa un recurso. La plantilla tiene **doce columnas**, que deben conservarse en este orden aunque algunas celdas queden vacías:
-
-| Nombre de la columna | Contenido |
+| Columna | Contenido |
 |---|---|
 | `resource_type` | Tipo de recurso. |
 | `code` | Identificador local del recurso. |
@@ -220,93 +209,53 @@ La primera fila contiene los nombres de las columnas. Cada fila posterior repres
 | `broader` | Códigos de los conceptos superiores. |
 | `related` | Códigos de los conceptos asociados. |
 | `memberOf` | Códigos de las colecciones a las que pertenece el recurso. |
-| `sameAs` | Identificadores externos equivalentes. |
+| `exactMatch` | URI de conceptos externos con los que existe una correspondencia exacta. |
+| `closeMatch` | URI de conceptos externos con los que existe una correspondencia aproximada. |
+| `broadMatch` | URI de conceptos externos más generales. |
+| `narrowMatch` | URI de conceptos externos más específicos. |
+| `relatedMatch` | URI de conceptos externos con los que existe una relación asociativa. |
 
-La columna `resource_type` admite alguno de los tres valores siguientes:
+La columna `resource_type` admite estos valores:
 
 | Valor | Significado | Clase SKOS |
 |---|---|---|
 | `concept` | Concepto del vocabulario. | `skos:Concept` |
 | `collection` | Colección de recursos. | `skos:Collection` |
-| `conceptscheme` | Esquema de conceptos. |`skos:ConceptScheme` |
+| `conceptscheme` | Esquema de conceptos. | `skos:ConceptScheme` |
 
-Estos valores deben escribirse exactamente como aparecen en la tabla anterior. **NO** deben sustituirse por denominaciones traducidas en ningún idioma (como `concepto`).
+Escribe los valores de `resource_type` exactamente como aparecen en la tabla. Para consultar el significado de las cinco columnas de mapeado, véase el apartado [9. Correspondencias con otros vocabularios](#9-correspondencias-con-otros-vocabularios).
 
 ### Identificación de recursos
 
-La columna `code` contiene el identificador local de cada recurso.
+La columna `code` contiene el identificador local de cada recurso. Los códigos deben ser únicos dentro del vocabulario. VocLab utiliza estos identificadores para construir las URI de los recursos y establecer las relaciones internas.
 
-Ejemplo:
-
-```text
-c_6501
-```
-
-Los códigos deben ser únicos dentro del vocabulario. VocLab utiliza estos identificadores para construir los URI y establecer las relaciones entre recursos. Por ejemplo, si la URI base es:
-
-```text
-https://ejemplo.org/coar/
-```
-
-y un concepto tiene el código:
-
-```text
-c_6501
-```
-
-su URI será:
-
-```text
-https://ejemplo.org/coar/c_6501
-```
+Por ejemplo, con la URI base `https://ejemplo.org/coar/` y el código `c_6501`, la URI del concepto será `https://ejemplo.org/coar/c_6501`.
 
 ### Campos multivaluados
 
-Algunas columnas permiten introducir varios valores. En un archivo de formato tabular **los valores múltiples se separan mediante el carácter `|`**.
-
-Por ejemplo:
+En los archivos tabulares, los valores múltiples de una misma celda se separan mediante el carácter `|`.
 
 ```text
 c_8712|c_6214|c_4567
 ```
 
-En los campos lingüísticos también se utiliza este separador:
+El mismo separador se utiliza en los campos lingüísticos:
 
 ```text
 Acción@es|Action@en
 ```
 
-No deben utilizarse comas ni puntos y coma para separar los valores múltiples dentro de una celda. Las comas corresponden al delimitador del archivo CSV y pueden formar parte de los textos siempre que se utilice correctamente el entrecomillado CSV.
+En un archivo CSV, las comas delimitan las columnas. Si una coma forma parte del texto de una celda, debe aplicarse el entrecomillado de CSV.
 
 ### Campos con información lingüística
 
-VocLab utiliza la sintaxis:
-
-```text
-valor@idioma
-```
-
-Por ejemplo:
-
-```text
-artículo@es
-```
-
-El idioma se indica mediante su código. Para incorporar varias traducciones:
+La sintaxis `valor@idioma` permite indicar el idioma de un valor. Por ejemplo, `artículo@es`. Si hay varios valores, se separan mediante `|`:
 
 ```text
 artículo@es|journal article@en
 ```
 
-Esta sintaxis se utiliza en las columnas:
-
-- `prefLabel`.
-- `altLabel`.
-- `hiddenLabel`.
-- `definition`.
-- `scopeNote`.
-
-También es utilizada por el procesador de VocLab para las notaciones. En los campos lingüísticos obligatorios, debe especificarse un idioma admitido por el vocabulario.
+Esta sintaxis se utiliza en `prefLabel`, `altLabel`, `hiddenLabel`, `definition` y `scopeNote`. VocLab también admite esta sintaxis en `notation`. En los campos lingüísticos obligatorios debe especificarse un idioma declarado entre los disponibles para el vocabulario.
 
 
 ## 6. Gestión de conceptos y etiquetas
@@ -529,30 +478,21 @@ VocLab también permite que una colección pertenezca a otra colección (colecci
 
 
 
-## 9. Identificadores externos y equivalencias
+## 9. Correspondencias con otros vocabularios
 
-VocLab permite incorporar identificadores externos en la columna `sameAs`. Esta columna se utiliza para relacionar recursos del vocabulario con identificadores existentes en otros sistemas. Se corresponden con la propiedad `owl:sameAs`. Por ejemplo:
+Las correspondencias permiten vincular un concepto de VocLab con conceptos de otros vocabularios. En la fila del concepto, introduce la URI del concepto externo en la columna que corresponda al tipo de relación.
 
-|resource_type| code | prefLabel | ... | sameAs | ... |
-|---|---|---|---|---|---|
-|concept| c_6501 | artículo@es |...| http://www.wikidata.org/entity/Q13442814 ||
+| Columna | Propiedad SKOS | Cuándo utilizarla |
+|---|---|---|
+| `exactMatch` | `skos:exactMatch` | Los conceptos son equivalentes y pueden utilizarse indistintamente en una amplia variedad de aplicaciones de recuperación de información. |
+| `closeMatch` | `skos:closeMatch` | Los conceptos son suficientemente próximos para utilizarse indistintamente en algunas aplicaciones de recuperación de información. |
+| `broadMatch` | `skos:broadMatch` | El concepto externo es más general que el concepto de VocLab. |
+| `narrowMatch` | `skos:narrowMatch` | El concepto externo es más específico que el concepto de VocLab. |
+| `relatedMatch` | `skos:relatedMatch` | Los conceptos tienen una relación asociativa. |
 
-Pueden incorporarse varios identificadores utilizando `|`:
+Estas columnas se utilizan en filas de tipo `concept`. VocLab comprueba que los identificadores de destino sean URI, IRI o URN válidos. Para introducir varios destinos en la misma celda, escribe un identificador por línea en el editor tabular. En un archivo tabular, separa los identificadores mediante `|`.
 
-```text
-http://www.wikidata.org/entity/Q13442814|http://kbpedia.org/kko/rc/ScholarlyArticle
-```
-
-Los valores deben ser URI, IRI o URN válidos según las comprobaciones realizadas por VocLab.
-
-Antes de incorporar una equivalencia externa, se recomienda:
-
-1. Comprobar que el identificador existe.
-2. Examinar la descripción del recurso externo.
-3. Verificar que ambos recursos representan realmente el mismo concepto o entidad.
-4. Evitar equivalencias basadas únicamente en coincidencias de etiquetas.
-
-El hecho de que dos recursos tengan nombres similares no garantiza que representen el mismo significado.
+Antes de establecer una correspondencia, consulta la descripción del concepto externo y comprueba su alcance. Dos conceptos con etiquetas parecidas pueden tener significados distintos.
 
 
 ## 10. Edición de vocabularios
@@ -748,6 +688,12 @@ Al seleccionar un recurso, VocLab muestra la información disponible. Según el 
 - Identificadores externos.
 
 Las propiedades disponibles dependen de la información incorporada al vocabulario.
+
+### Ordenación por notación
+
+Activa **Ordenar por notación**, junto al título del vocabulario, para recorrer una clasificación siguiendo sus códigos. En la vista **Jerarquía**, VocLab ordena los conceptos raíz y los hijos de cada rama por su notación. En la ficha de un concepto, el mismo interruptor aplica ese criterio a las listas de conceptos superiores, subordinados y relacionados.
+
+Cuando la opción está activa, la notación aparece en un recuadro delante de la etiqueta. Los conceptos sin notación aparecen al final de cada lista. Al desactivar el interruptor, las listas vuelven al orden por etiqueta. La vista **A-Z** mantiene su orden alfabético.
 
 ### Búsqueda de recursos
 
@@ -946,14 +892,14 @@ Los colaboradores pueden editar conceptos y colecciones, consultar los errores d
 
 **El archivo CSV no se valida.**
 
->Comprobar que:
+> Comprueba la cabecera y el contenido del archivo:
 >
->- Contiene las doce columnas esperadas.
->- Los nombres de las columnas son correctos.
->- Los recursos tienen códigos únicos.
->- Las etiquetas incluyen el idioma correspondiente.
->- Los valores multivaluados utilizan `|`.
->- Las relaciones hacen referencia a recursos existentes.
+> - La cabecera contiene las dieciséis columnas esperadas, con los nombres y en el orden indicados en el [apartado 5](#5-estructura-y-organización-de-los-datos).
+> - Cada fila contiene el número de campos esperado y cada recurso tiene un código único.
+> - Las etiquetas incluyen el código de idioma correspondiente.
+> - Los valores múltiples de una celda se separan mediante `|`.
+> - Las relaciones internas hacen referencia a códigos de recursos existentes.
+> - Las columnas de mapeado contienen identificadores válidos y se utilizan en filas de tipo `concept`.
 
 **Aparecen errores en las relaciones.**
 
@@ -991,15 +937,17 @@ Los colaboradores pueden editar conceptos y colecciones, consultar los errores d
 | `hiddenLabel` | Etiquetas ocultas | `Accion@es` |
 | `notation` | Notación adicional | `GEN-001` |
 | `definition` | Definición | `Descripción del concepto@es` |
-| `scopeNote` | Nota de alcance | `Utilizar para...@es` |
-| `broader` | Código del concepto superior | `VG001` |
-| `related` | Códigos asociados | `VG005\|VG006` |
-| `memberOf` | Código de colección | `COL001` |
-| `sameAs` | Identificador externo | `https://ejemplo.org/recurso/1` |
+| `scopeNote` | Nota de alcance | `Utilizar para…@es` |
+| `broader` | Código de un concepto superior | `VG002` |
+| `related` | Códigos de conceptos asociados | `VG005\|VG006` |
+| `memberOf` | Código de una colección | `COL001` |
+| `exactMatch` | URI de un concepto externo con correspondencia exacta | `https://ejemplo.org/conceptos/accion` |
+| `closeMatch` | URI de un concepto externo con correspondencia aproximada | `https://ejemplo.org/conceptos/juegos-de-accion` |
+| `broadMatch` | URI de un concepto externo más general | `https://ejemplo.org/conceptos/videojuegos` |
+| `narrowMatch` | URI de un concepto externo más específico | `https://ejemplo.org/conceptos/plataformas` |
+| `relatedMatch` | URI de un concepto externo asociado | `https://ejemplo.org/conceptos/combate` |
 
-Los campos multivaluados utilizan `|` como separador en los archivos tabulares.
-
-En el editor de VocLab, estos valores se presentan en líneas independientes.
+En los archivos tabulares, los valores múltiples se separan mediante `|`. En el editor de VocLab, estos valores se presentan en líneas independientes.
 
 ## Anexo B. Referencia de propiedades SKOS
 
@@ -1018,8 +966,11 @@ En el editor de VocLab, estos valores se presentan en líneas independientes.
 | Concepto subordinado | `skos:narrower` |
 | Relación asociativa | `skos:related` |
 | Miembro de colección | `skos:member` |
-
-La correspondencia de `sameAs` y otros detalles de la serialización RDF dependen del modelo de exportación utilizado por VocLab.
+| Correspondencia exacta | `skos:exactMatch` |
+| Correspondencia aproximada | `skos:closeMatch` |
+| Correspondencia con un concepto externo más general | `skos:broadMatch` |
+| Correspondencia con un concepto externo más específico | `skos:narrowMatch` |
+| Correspondencia asociativa | `skos:relatedMatch` |
 
 
 ## Anexo C. Recomendaciones para elaborar vocabularios

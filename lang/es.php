@@ -231,6 +231,8 @@ return [
 	'csv_field_language_not_available' => 'El campo usa un idioma que no está en los idiomas disponibles.',
 	'csv_broader_missing_target' => 'broader apunta a un code que no existe.',
 	'csv_related_missing_target' => 'related apunta a un code que no existe.',
+	'csv_semantic_relation_requires_concept_source' => 'solo puede utilizarse en filas de tipo concept.',
+	'csv_semantic_relation_requires_concept_target' => 'debe apuntar a un recurso de tipo concept. Código de destino:',	
 	'csv_memberof_missing_target' => 'memberOf apunta a un code que no existe.',
 	'csv_sameas_invalid' => 'sameAs contiene una URI/IRI/URN no válida.',
 	'csv_hierarchical_cycle' => 'Ciclo jerárquico detectado.',
@@ -456,7 +458,7 @@ return [
 
 	// RDF vocabulary import.
 
-	'new_source_file_help' => 'Selecciona un fichero CSV, TSV, TXT o TBL con la estructura esperada, o un vocabulario SKOS en formato Turtle (.ttl), N-Triples (.nt) o RDF/XML (.rdf, .xml, .rdfxml).',
+	'new_source_file_help' => 'Deja este campo vacío para crear un vocabulario sin conceptos. Para importar uno existente, selecciona un fichero CSV, TSV, TXT, TBL, Turtle (.ttl), N-Triples (.nt) o RDF/XML (.rdf, .xml, .rdfxml).',
 
 	'new_source_file_invalid_format' => 'El fichero debe tener formato CSV, TSV, TXT, TBL, Turtle, N-Triples o RDF/XML.',
 
@@ -519,6 +521,10 @@ return [
 
 	'concepts' => 'Conceptos',
 	'collections' => 'Colecciones',
+	'resource_order' => 'Ordenación',
+	'resource_order_label' => 'Por etiqueta',
+	'resource_order_notation' => 'Por notación',	
+	'sort_by_notation' => 'Ordenar por notación',
 	'graph_membership' => 'Pertenencia a colección',	
 
 	'close' => 'Cerrar',

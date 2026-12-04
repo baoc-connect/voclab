@@ -127,10 +127,95 @@
 
 
 	/**
-	 * Builds an internal clickable link to another vocabulary resource.
-	 */	
-	function resourceLink(code) {
-		return '<a href="#" class="resource-link" data-code="' + escapeHtml(code) + '">' + escapeHtml(getBestLabel(code)) + '</a>';
+	 * Returns the lexicographically smallest notation across all languages.
+	 * Returns null when the resource has no notation.
+	 */
+	function getPreferredNotation(code) {
+		const notations = getLabels(getResource(code), 'notation');
+		let preferredNotation = null;
+
+		for (const values of Object.values(notations)) {
+			for (const value of values) {
+				if (value === '') {
+					continue;
+				}
+
+				if (preferredNotation === null || value < preferredNotation) {
+					preferredNotation = value;
+				}
+			}
+		}
+
+		return preferredNotation;
+	}
+
+
+
+	/**
+	 * Returns a copy of the resource codes sorted by label or notation.
+	 */
+	function sortResourceCodes(codes, criterion) {
+		return codes.slice().sort(function (a, b) {
+			if (criterion === 'notation') {
+				const notationA = getPreferredNotation(a);
+				const notationB = getPreferredNotation(b);
+
+				if (notationA !== notationB) {
+					if (notationA === null) {
+						return 1;
+					}
+
+					if (notationB === null) {
+						return -1;
+					}
+
+					return notationA < notationB ? -1 : 1;
+				}
+			}
+
+			const labelOrder = String(getBestLabel(a))
+				.localeCompare(String(getBestLabel(b)), currentLanguage);
+
+			if (labelOrder !== 0 || criterion !== 'notation') {
+				return labelOrder;
+			}
+
+			const codeA = String(a);
+			const codeB = String(b);
+
+			return codeA < codeB ? -1 : codeA > codeB ? 1 : 0;
+		});
+	}
+
+
+	/**
+	 * Returns the active sort criterion from the notation switch.
+	 * Defaults to label order when the switch is off or absent.
+	 */
+	function getResourceOrder() {
+		return document.getElementById('resource_order')?.checked
+			? 'notation'
+			: 'label';
+	}
+
+
+	/**
+	 * Builds an internal link with an optional notation column.
+	 */
+	function resourceLink(code, showNotation = false) {
+		const label = escapeHtml(getBestLabel(code));
+		const escapedCode = escapeHtml(code);
+
+		if (!showNotation) {
+			return '<a href="#" class="resource-link" data-code="' + escapedCode + '">' + label + '</a>';
+		}
+
+		const notation = getPreferredNotation(code) ?? '';
+
+		return '<a href="#" class="resource-link resource-link-with-notation" data-code="' + escapedCode + '">' +
+			'<span class="resource-notation">' + escapeHtml(notation) + '</span>' +
+			'<span class="resource-label">' + label + '</span>' +
+			'</a>';
 	}
 
 
@@ -217,7 +302,9 @@
 		} else {
 			html += '<ul class="tree-list">';
 
-			for (const code of data.hierarchy_roots) {
+			const roots = sortResourceCodes(data.hierarchy_roots, getResourceOrder());
+
+			for (const code of roots) {
 				html += renderHierarchyNode(code, {});
 			}
 
@@ -244,7 +331,7 @@
 		}
 
 		if (visited[code]) {
-			return '<li>' + resourceLink(code) + ' <em>(cycle)</em></li>';
+			return '<li>' + resourceLink(code, getResourceOrder() === 'notation') + ' <em>(cycle)</em></li>';
 		}
 
 		visited[code] = true;
@@ -268,7 +355,7 @@
 			html += '<span class="tree-spacer"></span>';
 		}
 
-		html += '<span class="tree-label">' + resourceLink(code) + '</span>';
+		html += '<span class="tree-label">' + resourceLink(code, getResourceOrder() === 'notation') + '</span>';
 
 		if (descendantCount > 0) {
 			html += ' <span class="tree-count">(' + descendantCount + ')</span>';
@@ -379,11 +466,7 @@
 		return childCollections[code] !== true;
 	});
 
-	roots.sort(function (a, b) {
-		return getBestLabel(a).localeCompare(getBestLabel(b), currentLanguage);
-	});
-
-	return roots;
+	return sortResourceCodes(roots, 'label');
 }
 
 function getCollectionSubgroups(code) {
@@ -399,11 +482,7 @@ function getCollectionSubgroups(code) {
 		return memberResource && memberResource.resource_type === 'collection';
 	});
 
-	subgroups.sort(function (a, b) {
-		return getBestLabel(a).localeCompare(getBestLabel(b), currentLanguage);
-	});
-
-	return subgroups;
+	return sortResourceCodes(subgroups, 'label');
 }
 
 	function getCollectionConceptMembers(code) {
@@ -419,11 +498,7 @@ function getCollectionSubgroups(code) {
 			return memberResource && memberResource.resource_type === 'concept';
 		});
 
-		concepts.sort(function (a, b) {
-			return getBestLabel(a).localeCompare(getBestLabel(b), currentLanguage);
-		});
-
-		return concepts;
+		return sortResourceCodes(concepts, 'label');
 	}
 
 	/**
@@ -458,13 +533,12 @@ function getCollectionSubgroups(code) {
 
 		visited[code] = true;
 
-		const narrower = (resource.narrower || []).filter(function (childCode) {
-			return memberSet.has(childCode);
-		});
-
-		narrower.sort(function (a, b) {
-			return getBestLabel(a).localeCompare(getBestLabel(b), currentLanguage);
-		});
+		const narrower = sortResourceCodes(
+			(resource.narrower || []).filter(function (childCode) {
+				return memberSet.has(childCode);
+			}),
+			'label'
+		);
 
 		const hasChildren = narrower.length > 0;
 		const expandKey = 'concept:' + collectionCode + ':' + code;
@@ -717,16 +791,13 @@ function getCollectionSubgroups(code) {
 			return html;
 		}
 
-		const sortedCodes = codes.slice();
-
-		sortedCodes.sort(function (a, b) {
-			return getBestLabel(a).localeCompare(getBestLabel(b), currentLanguage);
-		});
+		const order = getResourceOrder();
+		const sortedCodes = sortResourceCodes(codes, order);
 
 		html += '<ul>';
 
 		for (const code of sortedCodes) {
-			html += '<li>' + resourceLink(code) + '</li>';
+			html += '<li>' + resourceLink(code, order === 'notation') + '</li>';
 		}
 
 		html += '</ul>';
@@ -1064,6 +1135,18 @@ function getCollectionSubgroups(code) {
 	function init() {
 		renderLanguageOptions();
 		bindTabs();
+
+		const resourceOrder = document.getElementById('resource_order');
+		resourceOrder?.addEventListener('change', function () {
+			if (currentView === 'hierarchy') {
+				renderHierarchy();
+			}
+
+			if (selectedCode && !rightPanel.querySelector('.search-results')) {
+				renderResourceDetail(selectedCode);
+			}
+		});
+
 		bindSearch();
 		bindGraphSelectionEvent();
 		renderLeftPanel();

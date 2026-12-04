@@ -54,7 +54,8 @@ function source_import_is_rdf(string $format): bool
  */
 function source_import_file(
 	array $uploaded_file,
-	array $metadata
+	array $metadata,
+	bool $allow_empty_vocabulary = false
 ): array
 {
 	$result = [
@@ -74,8 +75,28 @@ function source_import_file(
 		?? UPLOAD_ERR_NO_FILE;
 
 	if ($upload_error === UPLOAD_ERR_NO_FILE) {
+		if (!$allow_empty_vocabulary) {
+			$result['errors'][] = t('source_file_required');
 
-		$result['errors'][] = t('source_file_required');
+			return $result;
+		}
+
+		// Generate a CSV containing only the concept scheme.
+		try {
+			require_once __DIR__ . '/rdf_importer.php';
+
+			$issues = [];
+			$scheme_row = rdf_import_generate_scheme_row('scheme', $metadata, $issues);
+
+			$result['source_content'] = rdf_import_generate_csv([$scheme_row]);
+			$result['original_filename'] = 'vocabulary.csv';
+			$result['original_format'] = 'csv';
+			$result['source_format'] = 'csv';
+			$result['success'] = true;
+		} catch (Throwable $exception) {
+			error_log($exception->getMessage());
+			$result['errors'][] = t('error_creating_vocabulary');
+		}
 
 		return $result;
 	}

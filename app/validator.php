@@ -231,31 +231,48 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 
 	// Validate references between resources after all rows have been indexed.
 	foreach ($resources as $code => $resource) {
-		foreach ($resource['broader'] as $target_code) {
-			if (!isset($resources[$target_code])) {
-				$errors[] =
-					validator_line($resource['line_number']) .
-					': ' .
-					t('csv_broader_missing_target') .
-					' "' . $target_code . '".';
-			} else {
-				$broader_graph[$code][] = $target_code;
-			}
-		}
+		foreach (['broader', 'related'] as $property) {
+			$targets = $resource[$property];
 
-		foreach ($resource['related'] as $target_code) {
-			if (!isset($resources[$target_code])) {
-				$errors[] =
-					validator_line($resource['line_number']) .
-					': ' .
-					t('csv_related_missing_target') .
-					' "' . $target_code . '".';
-			} else {
-				$related_relations[] = [
-					'source' => $code,
-					'target' => $target_code,
-					'line_number' => $resource['line_number']
-				];
+			if ($targets === []) {
+				continue;
+			}
+
+			$line = validator_line($resource['line_number']);
+
+			if ($resource['resource_type'] !== 'concept') {
+				$errors[] = $line . ': ' . $property . ' ' .
+					t('csv_semantic_relation_requires_concept_source');
+
+				continue;
+			}
+
+			foreach ($targets as $target_code) {
+				if (!isset($resources[$target_code])) {
+					$errors[] = $line . ': ' .
+						t('csv_' . $property . '_missing_target') .
+						' "' . $target_code . '".';
+
+					continue;
+				}
+
+				if ($resources[$target_code]['resource_type'] !== 'concept') {
+					$errors[] = $line . ': ' . $property . ' ' .
+						t('csv_semantic_relation_requires_concept_target') .
+						' "' . $target_code . '".';
+
+					continue;
+				}
+
+				if ($property === 'broader') {
+					$broader_graph[$code][] = $target_code;
+				} else {
+					$related_relations[] = [
+						'source' => $code,
+						'target' => $target_code,
+						'line_number' => $resource['line_number']
+					];
+				}
 			}
 		}
 

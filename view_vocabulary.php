@@ -363,53 +363,69 @@ $viewer_i18n = [
 		</nav>
 
 		<section class="mb-3">
-			<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3">
-				<div>
-					<h2 class="vocabulary-title mb-2">
-						<?= htmlspecialchars($vocabulary['title']) ?>
-					</h2>
+			<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+				<div class="d-flex flex-wrap align-items-end gap-4">
+					<div>
+						<h2 class="vocabulary-title mb-2">
+							<?= htmlspecialchars($vocabulary['title']) ?>
+						</h2>
 
-					<?php if (trim((string) $vocabulary['description']) !== ''): ?>
-						<p class="text-muted mb-2">
-							<?= nl2br(htmlspecialchars($vocabulary['description'])) ?>
-						</p>
-					<?php endif; ?>
-
-					<div class="d-flex flex-wrap gap-2">
-						<?php if ($vocabulary['validation_status'] === 'valid'): ?>
-							<span class="badge text-bg-success">
-								<?= htmlspecialchars(get_translated_vocabulary_status_label($vocabulary['validation_status'])) ?>
-							</span>
-						<?php elseif ($vocabulary['validation_status'] === 'pending'): ?>
-							<span class="badge text-bg-warning">
-								<?= htmlspecialchars(get_translated_vocabulary_status_label($vocabulary['validation_status'])) ?>
-							</span>
-						<?php else: ?>
-							<span class="badge text-bg-secondary">
-								<?= htmlspecialchars(get_translated_vocabulary_status_label($vocabulary['validation_status'])) ?>
-							</span>
+						<?php if (trim((string) $vocabulary['description']) !== ''): ?>
+							<p class="text-muted mb-2">
+								<?= nl2br(htmlspecialchars($vocabulary['description'])) ?>
+							</p>
 						<?php endif; ?>
 
-						<?php if ((int) $vocabulary['is_public'] === 1): ?>
-							<span class="badge text-bg-primary">
-								<?= e('public') ?>
-							</span>
-						<?php else: ?>
-							<span class="badge text-bg-secondary">
-								<?= e('private') ?>
-							</span>
-						<?php endif; ?>
+						<div class="d-flex flex-wrap gap-2">
+							<?php if ($vocabulary['validation_status'] === 'valid'): ?>
+								<span class="badge text-bg-success">
+									<?= htmlspecialchars(get_translated_vocabulary_status_label($vocabulary['validation_status'])) ?>
+								</span>
+							<?php elseif ($vocabulary['validation_status'] === 'pending'): ?>
+								<span class="badge text-bg-warning">
+									<?= htmlspecialchars(get_translated_vocabulary_status_label($vocabulary['validation_status'])) ?>
+								</span>
+							<?php else: ?>
+								<span class="badge text-bg-secondary">
+									<?= htmlspecialchars(get_translated_vocabulary_status_label($vocabulary['validation_status'])) ?>
+								</span>
+							<?php endif; ?>
 
-						<span class="badge text-bg-dark">
-							<?= htmlspecialchars($vocabulary['source_format']) ?>
-						</span>
+							<?php if ((int) $vocabulary['is_public'] === 1): ?>
+								<span class="badge text-bg-primary">
+									<?= e('public') ?>
+								</span>
+							<?php else: ?>
+								<span class="badge text-bg-secondary">
+									<?= e('private') ?>
+								</span>
+							<?php endif; ?>
 
-						<?php foreach ($available_languages as $language): ?>
-							<span class="badge text-bg-secondary">
-								<?= htmlspecialchars($language) ?>
+							<span class="badge text-bg-dark">
+								<?= htmlspecialchars($vocabulary['source_format']) ?>
 							</span>
-						<?php endforeach; ?>
+
+							<?php foreach ($available_languages as $language): ?>
+								<span class="badge text-bg-secondary">
+									<?= htmlspecialchars($language) ?>
+								</span>
+							<?php endforeach; ?>
+						</div>
 					</div>
+
+					<?php if ($vocabulary['validation_status'] !== 'pending'): ?>
+						<div class="form-check form-switch flex-shrink-0 ms-md-3">
+							<input
+								type="checkbox"
+								class="form-check-input"
+								role="switch"
+								id="resource_order"
+							>
+							<label class="form-check-label" for="resource_order">
+								<?= e('sort_by_notation') ?>
+							</label>
+						</div>
+					<?php endif; ?>
 				</div>
 
 				<?php if ($vocabulary['validation_status'] === 'valid'): ?>

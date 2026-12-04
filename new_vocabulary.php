@@ -112,10 +112,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			)
 		];
 
-		// Process the uploaded source file.
+		// Import a source file or initialize a vocabulary with its concept scheme.
 		$source_result = source_import_file(
 			$_FILES['source_file'] ?? [],
-			$metadata
+			$metadata,
+			allow_empty_vocabulary: true
 		);
 
 		if (!$source_result['success']) {
@@ -318,7 +319,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 									name="source_file"
 									class="form-control"
 									accept=".csv,.tsv,.txt,.tbl,.ttl,.nt,.rdf,.xml,.rdfxml"
-									required
 								>
 
 								<div class="form-text">
