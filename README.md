@@ -6,7 +6,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365) [![Online Demo](https://img.shields.io/badge/Online_Demo-VocLab-blue)](https://gicd4.atica.um.es/voclab) [![AI Assisted - Human Led](https://img.shields.io/badge/AI%20Assisted-Human%20Led-00897B)](#responsible-use-of-artificial-intelligence)
 
-**An open-source web application for creating, managing, validating and publishing SKOS controlled vocabularies.**
+**An open-source web application for managing controlled vocabularies.**
 
 ## Online demo
 
