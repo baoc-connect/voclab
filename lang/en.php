@@ -10,6 +10,47 @@
  */
 
 return [
+
+    // Resource editor
+    'resource_editor_edit' => 'Edit',
+    'resource_editor_title' => 'Edit resource',
+    'resource_editor_placeholder' => 'The editing form will be added in the next step.',
+    'resource_editor_cancel' => 'Cancel',
+    'resource_editor_save' => 'Save',
+    'resource_editor_loading' => 'Loading resource…',
+    'resource_editor_load_error' => 'The resource could not be loaded. Close this window and try again.',
+    'resource_editor_access_error' => 'You do not have permission to edit this vocabulary or your session has expired.',
+    'resource_editor_narrower_help' => 'These changes update the broader field of the selected concepts.',
+    'resource_editor_multivalue_help' => 'Separate values with |. To enter a literal pipe, use \\|.',
+    'resource_editor_saving' => 'Saving…',
+    'resource_editor_save_error' => 'Saving could not be confirmed. Your values remain in the form. Check the connection and review the vocabulary before trying again.',
+    'resource_editor_conflict' => 'The vocabulary has changed since you opened the form. Your values remain here, but review the current version before editing again.',
+    'resource_editor_request_error' => 'The editing request is invalid. Close the form and open it again.',	
+    'resource_picker_title' => 'Find resource',
+    'resource_picker_destination' => 'Destination field',
+    'resource_picker_prompt' => 'Enter part of a label to search.',
+    'resource_picker_empty' => 'No resources found.',
+    'resource_picker_count' => 'Showing {shown} of {total} results.',
+    'resource_picker_close' => 'Back to the form',	
+    'resource_editor_field_code' => 'Code',
+    'resource_editor_code_required' => 'The code cannot be empty.',
+    'resource_editor_code_used' => 'Another resource already uses this code.',
+    'resource_editor_narrower_concepts_only' => 'Only concepts can have narrower concepts.',
+    'resource_editor_narrower_self' => 'A concept cannot be narrower than itself.',
+    'resource_editor_narrower_target_type' => 'Narrower resources must be concepts.',
+    'resource_editor_type_has_children' => 'Remove narrower concepts before changing the resource type.',
+    'resource_editor_narrower_target_error' => 'The code "%s" cannot be used: it does not exist or is duplicated.',	
+
+	'namespaces_title' => 'Namespaces',
+	'namespaces_help' => 'Add prefixes without the colon and their full namespace IRIs. rdf, rdfs, skos, owl and xsd are available automatically. Changes take effect when the vocabulary is saved.',
+	'namespace_prefix' => 'Prefix',
+	'namespace_uri' => 'Namespace IRI',
+	'namespace_add' => 'Add namespace',
+	'namespace_remove' => 'Remove',
+	'namespaces_invalid' => 'Each namespace must have a valid prefix and an absolute IRI. Prefixes must start with a letter and contain only ASCII letters, numbers, hyphens or underscores.',
+	'namespaces_duplicate' => 'Namespace prefixes must be unique.',
+	'namespaces_prefix_conflict' => 'The vocabulary prefix cannot be associated with an IRI different from its base URI.',
+
 	// General
 	'language_name' => 'English',
 	'app_name' => 'VocLab',
@@ -35,6 +76,11 @@ return [
 	'format' => 'Format',
 	'id' => 'ID',
 	'title' => 'Title',
+	'alias' => 'Alias',
+	'alias_help' => 'Unique identifier of up to 64 characters: letters, numbers, hyphens and underscores.',
+	'alias_required' => 'The alias is required.',
+	'alias_invalid' => 'The alias may only contain letters, numbers, hyphens and underscores, with a maximum of 64 characters.',
+	'alias_exists' => 'The specified alias is already in use.',	
 	'description' => 'Description',
 	'language' => 'Language',
 	'languages' => 'Languages',
@@ -133,8 +179,8 @@ return [
 	'broader_concepts' => 'Broader concepts',
 	'narrower_concepts' => 'Narrower concepts',
 	'related_concepts' => 'Related concepts',
-	'groups_belonging' => 'Groups this resource belongs to',
-	'group_members' => 'Group members',
+	'groups_belonging' => 'Collections this resource belongs to',
+	'group_members' => 'Collection members',
 	'skos_mappings' => 'Mappings to other vocabularies',
 	'exact_match' => 'Exact match',
 	'close_match' => 'Close match',
@@ -249,6 +295,13 @@ return [
 	'prefix_invalid' => 'The prefix format is not valid. It must start with a letter and contain only letters, numbers, hyphen or underscore.',
 
 	'public_vocabularies' => 'Public vocabularies',
+	'private_vocabularies' => 'Private vocabularies',
+	'no_private_vocabularies' => 'There are no private vocabularies.',
+	'search_public_vocabularies' => 'Search by title or description...',
+	'search_managed_vocabularies' => 'Search by alias, title or description...',
+	'search_admin_vocabularies' => 'Search by alias, title, description or user...',
+	'no_matching_vocabularies' => 'No matching vocabularies found.',
+	'vocabulary_listing_count' => 'Displayed vocabularies',
 	'no_public_vocabularies' => 'There are no public vocabularies available.',	
 
 	'show_password' => 'Show password',
@@ -432,8 +485,8 @@ return [
 	'database_error_technical_detail' => 'Technical detail',
 	'database_error_retry' => 'Retry',
 
-	'subgroups' => 'Subgroups',
-	'group_concept_members' => 'Group concept members',
+	'subgroups' => 'Subcollections',
+	'group_concept_members' => 'Collection members',
 	'no_root_collections' => 'There are no root collections.',
 	'csv_memberof_must_point_to_collection' => 'memberOf must point to a collection. The referenced target is not a collection:',
 	'csv_collection_cycle' => 'A cycle has been detected in the collection hierarchy:',
@@ -583,5 +636,16 @@ return [
 	'permissions_updated_successfully' => 'Vocabulary permissions have been successfully updated.',
 	'error_updating_permissions' => 'An error occurred while updating vocabulary permissions.',
 
+	'other_properties_validation_error' => 'Line %d, resource %s, otherProperties (property %s): %s',
+	'other_properties_unknown_prefix' => 'The prefix "%s" is not defined in the vocabulary namespaces.',
+	'other_properties' => 'Other properties',
 
+	'rdf_property' => 'Property',
+	'rdf_value' => 'Value',	
+	'namespaces_standard_reserved' => 'The prefixes rdf, rdfs, skos, owl and xsd are predefined and cannot be associated with a different IRI.',
+
+	'prefix_required' => 'The vocabulary prefix is required.',
+
+	'rdf_blank_node' => 'Blank node',
+	'rdf_blank_node_reference' => 'Reference to node',
 ];

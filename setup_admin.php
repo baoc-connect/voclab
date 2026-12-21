@@ -25,7 +25,7 @@ if (!$admin) {
 }
 
 if ($admin['password_hash'] !== '') {
-	redirect('index.php');
+	redirect(app_url());
 }
 
 $error = '';
@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		]);
 
 		if ($stmt->rowCount() === 1) {
-			redirect('index.php');
+			redirect(app_url());
 		}
 
 		$error = t('admin_setup_failed');
@@ -119,7 +119,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 							</div>
 						<?php endif; ?>
 
-						<form method="post" action="setup_admin.php">
+						<form
+							method="post"
+							action="<?= authentication_url_html('setup_admin') ?>"
+						>
 							<?= csrf_field() ?>
 
 							<div class="mb-3">
@@ -234,6 +237,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	</div>
 
 	<?php render_vendor_scripts(false, false); ?>
-	<script src="assets/js/password_toggle.js"></script>
+	<script src="<?= app_url_html('assets/js/password_toggle.js') ?>"></script>
 </body>
 </html>

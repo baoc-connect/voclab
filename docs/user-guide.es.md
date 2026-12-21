@@ -81,6 +81,8 @@ Para acceder a VocLab, abrir la correspondiente dirección web en el navegador. 
 
 En el formulario **Iniciar sesión**, introducir el nombre de usuario (o la dirección de correo electrónico con la que se registró) y la contraseña de la cuenta. Después, pulsar **Entrar**. Si las credenciales son correctas, VocLab muestra la página principal con los vocabularios disponibles. Si no son correctas, aparece un mensaje de error y se puede intentar nuevamente.
 
+Cuando se intenta acceder directamente a una página que requiere autenticación, VocLab muestra el formulario de inicio de sesión. Una vez autenticado, el usuario regresa a la página solicitada inicialmente, siempre que disponga de los permisos necesarios para acceder a ella.
+
 Si se ha olvidado la contraseña, seleccionar **¿Has olvidado tu contraseña?** en el formulario de inicio de sesión. El procedimiento es el siguiente:
 
 1. Introducir la dirección de correo electrónico asociada a la cuenta.
@@ -98,33 +100,48 @@ El idioma seleccionado se mantiene durante la sesión. Cuando no existe una sele
 
 **El idioma de la interfaz es independiente de los idiomas utilizados en los vocabularios.**: Por ejemplo, se puede utilizar VocLab en español y trabajar con un vocabulario que contenga etiquetas en español, inglés y francés.
 
-Para finalizar la sesión, pulsar sobre el icono para ubicado en la parte superior derecha. Esta operación termina la sesión y devuelve al usuario al entorno público de VocLab. Se recomienda cerrar la sesión cuando se utiliza un equipo compartido.
+Para finalizar la sesión, pulsar sobre el icono situado en la parte superior derecha. Esta operación termina la sesión y devuelve al usuario a la página de inicio de sesión. Se recomienda cerrar la sesión cuando se utiliza un equipo compartido.
 
 
 ## 3. Página principal y navegación
 
-Tras iniciar sesión, VocLab muestra la página principal, desde la que pueden consultarse y gestionarse los vocabularios.
+La página principal de VocLab permite consultar y gestionar los vocabularios. Los listados disponibles dependen del perfil de acceso del usuario.
 
-El apartado **Mis vocabularios** presenta los vocabularios que el usuario puede gestionar. Los vocabularios públicos de otros usuarios se presentan en un apartado independiente.
+- **Visitantes sin autenticar**: Pueden consultar el catálogo de vocabularios públicos que han superado la validación.
+- **Administradores**: Disponen de dos listados independientes, uno de vocabularios públicos y otro de vocabularios privados.
+- **Usuarios autenticados**: Disponen de un listado de vocabularios públicos de otros usuarios y otro denominado **Mis vocabularios**, que incluye tanto los vocabularios propios como aquellos en los que participan como colaboradores.
 
-Los listados de vocabularios muestran información que permite identificar cada recurso y conocer su estado. Entre los datos disponibles se encuentran:
+Los campos mostrados en cada listado son los siguientes:
 
-| Campo | Descripción |
-|---|---|
-| Título | Nombre del vocabulario. |
-| Descripción | Resumen de su contenido. |
-| Idiomas | Idiomas utilizados en sus etiquetas y documentación. |
-| Estado | Resultado de la validación. |
-| Visibilidad | Indica si el vocabulario es público o privado. |
-| Actualización | Fecha de la última modificación. |
-| Acciones | Operaciones que pueden realizarse. |
+| Campo | Catálogo público | Administrador | Mis vocabularios |
+|---|---|---|---|
+| ID | | Sí | Sí |
+| Alias | | Sí | Sí |
+| Título | Sí | Sí | Sí |
+| Descripción | Sí | Sí | Sí |
+| Usuario creador | | Sí | |
+| Idiomas | Sí | Sí | Sí |
+| Fecha de creación | | Sí | Sí |
+| Acciones | | Sí | Sí |
+
+Los vocabularios se presentan inicialmente ordenados por su título. Pulsando sobre el título se accede a la consulta del vocabulario.
+
+**Búsqueda y ordenación de vocabularios**
+
+Cada listado dispone de un campo de búsqueda que permite filtrar sus contenidos:
+
+- En el catálogo público se busca por título o descripción.
+- En los listados del administrador se busca por alias, título, descripción o usuario creador.
+- En **Mis vocabularios** se busca por alias, título o descripción.
+
+El filtrado se realiza conforme se escribe, sin distinguir entre mayúsculas y minúsculas ni tener en cuenta las tildes. Cada listado muestra el número de vocabularios que coinciden con la búsqueda respecto al total disponible.
+
+Los listados de gestión permiten ordenar los vocabularios por cualquiera de sus columnas de datos. Para cambiar el criterio o el sentido de la ordenación, pulsar sobre el botón correspondiente en la cabecera de la columna.
 
 VocLab utiliza estados para indicar el resultado de la validación.
 
 - **`válido`**: El vocabulario ha superado las comprobaciones de validación. Puede consultarse mediante las diferentes visualizaciones y exportarse.
-
 - **`pendiente`**: El vocabulario presenta incidencias o todavía no dispone de una validación satisfactoria. Puede revisarse y editarse para corregir los problemas detectados.
-
 - **`no válido`**: Estado contemplado por la aplicación para identificar contenidos que no superan la validación. En los procedimientos habituales de creación y edición, los vocabularios con errores se conservan como pendientes de revisión.
 
 ### Visibilidad de los vocabularios
@@ -142,7 +159,8 @@ Las principales operaciones son:
 
 - **Ver**: Permite abrir el vocabulario y explorar sus contenidos.
 - **Revisar**: Permite consultar los errores de validación de un vocabulario pendiente.
-- **Editar**: Permite modificar los metadatos y el contenido.
+- **Editar**: Permite modificar los metadatos o el contenido, según los permisos del usuario.
+- **Permisos**: Permite gestionar los colaboradores autorizados para editar el vocabulario.
 - **Eliminar**: Permite suprimir el vocabulario, previa confirmación.
 
 Estas operaciones aparecen según el estado del vocabulario y los permisos del usuario.
@@ -162,13 +180,15 @@ Si dejas vacío el campo **Fichero fuente**, VocLab crea un esquema de conceptos
 
 El formulario de creación solicita los siguientes metadatos para el vocabulario.
 
+- **Alias**: Identificador obligatorio y único del vocabulario dentro de la instalación de VocLab. Puede contener hasta 64 caracteres: letras del alfabeto latino sin caracteres acentuados, números, guiones (`-`) y guiones bajos (`_`). Se almacena en minúsculas. Ejemplo: `videojuegos-2026`. Se utiliza para generar las URLs de consulta, gestión y exportación del vocabulario. El alias es independiente del prefijo y de la URI base del vocabulario.
+
 - **Título**: Nombre que identifica el vocabulario. Debe ser suficientemente descriptivo para reconocer su contenido. Ejemplo: ```Vocabulario de géneros de videojuegos```.
 
 - **Descripción**: Texto que explica la finalidad y el alcance del vocabulario. Ejemplo: ```Vocabulario controlado para representar géneros de videojuegos atendiendo a sus mecánicas de juego y características narrativas.```
 
 - **URI base**: Dirección utilizada como base para construir los identificadores de los recursos. Ejemplo: ```https://ejemplo.org/vocabularios/videojuegos/```. A partir de esta dirección y del código de un recurso, VocLab puede construir su URO, como por ejemplo: ```https://ejemplo.org/vocabularios/videojuegos/VG001```. La URI base debe tener un formato de URL válido. Conviene elegir una URI base estable, ya que forma parte de la identificación de los recursos cuando el vocabulario se exporta como RDF.
 
-- **Prefijo**: Abreviatura utilizada para identificar el vocabulario. Ejemplo: ```vg```. NO deben añadirse dos puntos (:) al final del prefijo.
+- **Prefijo**: Abreviatura obligatoria del vocabulario. Ejemplo: `vg`. Debe comenzar por una letra y contener únicamente letras del alfabeto latino sin acentos, números, guiones o guiones bajos. Se escribe sin los dos puntos finales. No puede asociarse un prefijo estándar, como `rdf` o `skos`, a un espacio de nombres diferente del que le corresponde.
 
 - **Idiomas disponibles**: Lista de códigos de idioma utilizados en el vocabulario, separados por comas. Ejemplo: ```es,en,fr```. Estos idiomas se utilizarán para comprobar las etiquetas y los demás campos lingüísticos. El listado debe incluir todos los idiomas realmente presentes en las etiquetas definidas en el archivo.
 
@@ -185,7 +205,7 @@ Voclab realiza las siguientes comprobaciones:
 | **Etiquetas e idiomas** | Presencia de una etiqueta preferente válida, idiomas configurados y una preferente como máximo por idioma y recurso. |
 | **Relaciones** | Existencia y tipo de los recursos referenciados, ausencia de ciclos y coherencia entre las relaciones jerárquicas y asociativas. |
 
-Al importar un archivo en algún formato RDF, VocLab extrae los recursos y propiedades que admite su modelo tabular. Las propiedades ajenas a la plantilla y la presencia de varios esquemas pueden dar lugar a omisiones o advertencias. La estructura tabular resultante es el contenido que se edita y valida en VocLab.
+Al importar RDF, VocLab convierte los recursos SKOS seleccionados a su estructura tabular. Las propiedades adicionales, las clases RDF adicionales y las estructuras de nodos en blanco conectadas con esas propiedades se conservan en la columna `otherProperties`. También se recuperan los espacios de nombres declarados en el documento. La selección de recursos y las transformaciones realizadas pueden producir advertencias; conviene consultar siempre el informe de importación.
 
 Después de importar un archivo RDF, el usuario propietario del vocabulario puede consultar el **Informe de importación** disponible en la página de visualización. El informe muestra el nombre y formato del archivo, la fecha, el resultado de la validación, las estadísticas y las advertencias. Se puede descargar como TXT.
 
@@ -194,7 +214,9 @@ Las advertencias permiten detectar elementos omitidos o transformados durante la
 
 ## 5. Estructura y organización de los datos
 
-VocLab utiliza un modelo tabular en el que cada fila representa un concepto, una colección o un esquema de conceptos. La primera fila del archivo contiene los nombres de las columnas. La plantilla tiene **dieciséis columnas**, que deben conservarse en el orden indicado aunque algunas celdas queden vacías.
+VocLab utiliza un modelo tabular en el que cada fila representa un concepto, una colección o un esquema de conceptos. La primera fila del archivo contiene los nombres de las columnas.
+
+El formato conserva las **dieciséis columnas originales**, en el orden indicado, y admite una columna final opcional denominada `otherProperties`. Los archivos anteriores de dieciséis columnas siguen siendo compatibles. Cuando se incorpora la columna adicional, el archivo contiene diecisiete columnas. Deben conservarse también las columnas cuyas celdas estén vacías.
 
 | Columna | Contenido |
 |---|---|
@@ -214,6 +236,7 @@ VocLab utiliza un modelo tabular en el que cada fila representa un concepto, una
 | `broadMatch` | URI de conceptos externos más generales. |
 | `narrowMatch` | URI de conceptos externos más específicos. |
 | `relatedMatch` | URI de conceptos externos con los que existe una relación asociativa. |
+| `otherProperties` | Propiedades RDF adicionales; columna final opcional. |
 
 La columna `resource_type` admite estos valores:
 
@@ -245,7 +268,26 @@ El mismo separador se utiliza en los campos lingüísticos:
 Acción@es|Action@en
 ```
 
-En un archivo CSV, las comas delimitan las columnas. Si una coma forma parte del texto de una celda, debe aplicarse el entrecomillado de CSV.
+Para incluir una barra vertical dentro del contenido de un valor, sin interpretarla como separador, se utiliza `\|`. Una barra invertida literal se representa mediante `\\`.
+
+Por ejemplo, esta celda contiene dos valores:
+
+```text
+Información \| Documentación@es|Information Science@en
+```
+
+En el editor tabular se presentan como dos líneas:
+
+```text
+Información | Documentación@es
+Information Science@en
+```
+
+En el grid se escribe la barra vertical normal dentro del contenido y se utiliza una línea por valor. VocLab aplica los escapes de almacenamiento automáticamente al guardar y los retira al mostrar el contenido.
+
+La columna `otherProperties` reconoce además las comillas de los literales RDF. Por ejemplo, la barra de `"Información | Documentación"@es` forma parte del literal y no separa propiedades. Los escapes propios de Turtle, como `\"` para una comilla dentro del literal o `\n` para un salto de línea, conservan su significado RDF.
+
+En un archivo CSV, las comas delimitan las columnas y las comillas internas de una celda entrecomillada se representan duplicándolas. Este entrecomillado CSV es independiente de los escapes de los valores multivaluados y de la sintaxis RDF. Para editar propiedades complejas, resulta más sencillo utilizar el grid.
 
 ### Campos con información lingüística
 
@@ -256,6 +298,94 @@ artículo@es|journal article@en
 ```
 
 Esta sintaxis se utiliza en `prefLabel`, `altLabel`, `hiddenLabel`, `definition` y `scopeNote`. VocLab también admite esta sintaxis en `notation`. En los campos lingüísticos obligatorios debe especificarse un idioma declarado entre los disponibles para el vocabulario.
+
+### Otras propiedades RDF: `otherProperties`
+
+La columna opcional `otherProperties` permite incorporar propiedades RDF adicionales a conceptos, colecciones y esquemas de conceptos. Se sitúa después de `relatedMatch`. El editor tabular la añade automáticamente al abrir vocabularios que todavía no la incluyen.
+
+Cada entrada comienza por una propiedad y su objeto, utilizando sintaxis Turtle. En el grid se escribe una entrada por línea. Por ejemplo:
+
+```turtle
+dc:title "Ejemplo"@es
+ex:numero "1"^^xsd:nonNegativeInteger
+owl:sameAs ex:CON002
+rdf:type schema:DefinedTerm
+```
+
+Para estos ejemplos, `ex` debe ser el prefijo propio del vocabulario y `dc` y `schema` deben estar configurados en sus espacios de nombres. Los prefijos estándar `rdf`, `rdfs`, `skos`, `owl` y `xsd` están disponibles automáticamente.
+
+#### Propiedades y tipos de objeto
+
+La propiedad se expresa mediante una URI completa entre `<…>` o un nombre abreviado con prefijo. Por ejemplo, `dc:title` representa la propiedad `http://purl.org/dc/elements/1.1/title` cuando `dc` está asociado a ese espacio de nombres.
+
+Los objetos pueden ser:
+
+- **Literales sin idioma**: `dc:title "Ejemplo"`.
+- **Literales con idioma**: `dc:title "Ejemplo"@es`.
+- **Literales con tipo de dato**: `ex:numero "1"^^xsd:nonNegativeInteger`.
+- **Recursos con URI completa**: `owl:sameAs <https://ejemplo.org/recurso>`.
+- **Recursos con prefijo**: `owl:sameAs ex:CON002`.
+- **Nodos en blanco**, con o sin propiedades anidadas.
+
+Los valores numéricos y booleanos también admiten las abreviaturas previstas por Turtle. Las clases adicionales pueden expresarse mediante `rdf:type`, como en `rdf:type schema:DefinedTerm`.
+
+No se añade un punto final a la entrada. Cuando hay varias entradas en una celda, su orden se conserva. No se agrupan ni se ordenan automáticamente por el nombre de la propiedad.
+
+#### Nodos en blanco y propiedades anidadas
+
+Un nodo en blanco representa un recurso que no dispone de una URI propia. Puede describirse mediante corchetes:
+
+```turtle
+ex:detalle [ ex:nota "Ejemplo"@es ; ex:numero "1"^^xsd:nonNegativeInteger ]
+```
+
+Toda esta expresión debe ocupar una sola línea del editor. Dentro de los corchetes, el punto y coma separa propiedades del mismo nodo.
+
+Dos expresiones independientes `[]` representan nodos distintos. Para compartir un nodo entre varias entradas o recursos, se utiliza un identificador explícito, como `_:comun`.
+
+Una entrada puede incluir la referencia al nodo y sus declaraciones, separadas por puntos intermedios:
+
+```turtle
+ex:detalle _:comun . _:comun ex:nota "Prueba"@es
+```
+
+Otra entrada del mismo vocabulario puede referirse a él:
+
+```turtle
+ex:detalle _:comun
+```
+
+También se admiten estructuras con ciclos:
+
+```turtle
+ex:detalle _:comun . _:comun ex:siguiente _:otro . _:otro ex:siguiente _:comun
+```
+
+Los identificadores explícitos se comparten dentro del vocabulario. Sus nombres internos pueden cambiar durante la importación o exportación; lo que se conserva es la identidad relativa de los nodos y sus conexiones.
+
+#### Edición y validación
+
+Las propiedades se editan desde la columna `otherProperties`, utilizando una línea por entrada. Para modificar sus prefijos, se utiliza la sección **Espacios de nombres** de la pestaña **Metadatos**.
+
+Si una entrada tiene sintaxis RDF incorrecta o utiliza un prefijo desconocido, el contenido se guarda, pero el vocabulario queda pendiente de revisión. No podrá visualizarse ni exportarse hasta corregir los errores. El mensaje de validación identifica el recurso y la entrada afectada.
+
+Eliminar un prefijo utilizado por las propiedades también puede dejar el vocabulario pendiente. Para corregirlo, puede restaurarse el espacio de nombres, cambiar el prefijo utilizado o escribir la URI completa.
+
+La validación comprueba la sintaxis RDF y la resolución de prefijos. No realiza razonamiento OWL ni comprueba las condiciones de dominio, rango o todos los valores posibles de cada tipo de dato.
+
+#### Visualización e intercambio
+
+La ficha muestra estas entradas al final, en la sección **Otras propiedades**, mediante una tabla de propiedad y valor. Las URI aparecen abreviadas cuando existe un prefijo aplicable, pero los enlaces mantienen como destino la URI completa. Los idiomas y tipos de datos se muestran junto a los literales.
+
+Los nodos en blanco con propiedades se presentan mediante tablas anidadas. Si el recorrido encuentra un ciclo, se muestra una referencia al nodo en lugar de repetir indefinidamente su descripción.
+
+Al importar RDF, las propiedades adicionales de los recursos seleccionados y sus estructuras de nodos en blanco se incorporan a esta columna. Los nombres se abrevian utilizando los espacios de nombres disponibles; si no existe un prefijo aplicable, se conserva la URI completa.
+
+La exportación Turtle y RDF/XML conserva los términos RDF, sus idiomas, tipos de datos y conexiones entre nodos. Las clases adicionales también se conservan.
+
+Los archivos CSV y TBL contienen la columna, pero no transportan la configuración de espacios de nombres del vocabulario. Si utilizan prefijos adicionales, será necesario configurarlos en el vocabulario de destino. Las URI completas entre `<…>` evitan esa dependencia.
+
+Las listas RDF de colecciones ordenadas pueden conservarse mediante `skos:memberList` en `otherProperties`. Su contenido es independiente de la edición de pertenencia mediante `memberOf`: modificar esta última columna no actualiza automáticamente una lista RDF almacenada como propiedad adicional.
 
 
 ## 6. Gestión de conceptos y etiquetas
@@ -505,14 +635,42 @@ Tras acceder a la edición se muestran dos pestañas **Metadatos** y **Contenido
 
 Desde **Metadatos** es posible modificar:
 
+- Alias.
 - Título.
 - Descripción.
 - URI base.
 - Prefijo.
 - Idiomas disponibles.
 - Visibilidad pública.
+- Espacios de nombres adicionales.
+
+El alias puede modificarse siempre que el nuevo valor cumpla los requisitos establecidos y no esté siendo utilizado por otro vocabulario.
+
+La modificación del alias cambia las URLs de consulta, gestión y exportación del vocabulario, así como las URLs de sus recursos. Los enlaces que utilizan el alias anterior no se redirigen automáticamente. Por ello, se recomienda mantener el alias una vez que las URLs del vocabulario se hayan publicado o compartido.
 
 También permite seleccionar e importar un nuevo archivo para reemplazar el contenido existente. Los cambios se guardan mediante el botón general **Guardar cambios**.
+
+### Espacios de nombres
+
+La sección **Espacios de nombres** permite añadir, editar y eliminar pares de prefijo y URI. Estas definiciones se utilizan para interpretar los nombres abreviados de `otherProperties`.
+
+Por ejemplo:
+
+| Prefijo | URI del espacio de nombres |
+|---|---|
+| `dc` | `http://purl.org/dc/elements/1.1/` |
+| `schema` | `https://schema.org/` |
+
+Escribe el prefijo sin los dos puntos. Los prefijos distinguen mayúsculas y minúsculas y deben comenzar por una letra; pueden contener letras del alfabeto latino sin acentos, números, guiones y guiones bajos. La URI debe ser absoluta.
+
+Para añadir una definición, pulsa **Añadir espacio de nombres**, completa los dos campos y guarda el vocabulario. Para modificarla, edita la fila correspondiente. Para eliminarla, pulsa **Eliminar** y guarda.
+
+Los prefijos `rdf`, `rdfs`, `skos`, `owl` y `xsd` están predefinidos y no aparecen como filas editables. El prefijo propio del vocabulario se asocia a su URI base.
+
+No se permite guardar una configuración con prefijos duplicados o con un prefijo estándar asociado a otra URI. Antes de cambiar o eliminar una definición, comprueba si se utiliza en las propiedades del vocabulario: el cambio puede modificar su interpretación o dejarlo pendiente de revisión.
+
+Al importar Turtle o RDF/XML se recuperan los espacios de nombres declarados. Si un prefijo importado ya existe con otra URI, VocLab conserva la definición existente y asigna una abreviatura alternativa, como `ns1`, a la definición importada. Las entradas generadas utilizan el nombre que queda configurado.
+
 
 ### Edición del contenido
 
@@ -562,10 +720,60 @@ El editor muestra inicialmente quince registros por página. Permite seleccionar
 
 ### Guardado de cambios
 
-Después de modificar los metadatos o los contenidos, pulsar **Guardar cambios**. VocLab procesa la información y vuelve a ejecutar la validación. Si el vocabulario cumple las condiciones establecidas, su estado pasa a `válido`. Si se detectan errores, puede conservarse como `pendiente` para corregirlos posteriormente.
+En la pantalla de edición del vocabulario, después de modificar los metadatos o el contenido tabular, pulsa **Guardar cambios**. VocLab procesa la información y vuelve a ejecutar la validación. Si el vocabulario cumple las condiciones establecidas, su estado pasa a `válido`. Si se detectan errores, puede conservarse como `pendiente` para corregirlos posteriormente.
+
+La edición desde la ficha de un elemento sigue un procedimiento distinto: si hay errores, conserva el formulario abierto y no guarda ningún cambio.
 
 **Los cambios realizados en las celdas no se guardan definitivamente hasta pulsar el botón general de guardado.**
 
+### Edición desde la ficha de un elemento
+
+Los usuarios con permiso de edición pueden modificar un elemento directamente desde su ficha de consulta. Para ello, pulsa **Editar**. Se abrirá una ventana con los campos del vocabulario dispuestos verticalmente y sus valores actuales.
+
+Las etiquetas de los campos incluyen su nombre de columna entre paréntesis. Los valores conservan la sintaxis del archivo tabular: los campos multivaluados utilizan `|` como separador y los valores lingüísticos mantienen sus etiquetas de idioma, por ejemplo, `Bibliotecas@es|Libraries@en`. Los escapes `\|` y `\\` representan una barra vertical literal y una barra inversa, respectivamente.
+
+#### Buscar elementos para establecer relaciones
+
+Los campos `broader`, `narrower`, `related` y `memberOf` disponen de un botón **Buscar**. Al pulsarlo se abre un buscador superpuesto que indica el campo de destino.
+
+La búsqueda utiliza las etiquetas preferentes, alternativas y ocultas de todos los idiomas. Los resultados muestran la etiqueta y el código del elemento.
+
+| Campo | Elementos que pueden seleccionarse |
+|---|---|
+| `broader` | Conceptos genéricos |
+| `narrower` | Conceptos específicos |
+| `related` | Conceptos relacionados |
+| `memberOf` | Colecciones |
+
+Selecciona un resultado con el ratón o utiliza las flechas y pulsa Intro. Desde el cajetín de búsqueda, Intro selecciona el primer resultado. El código se añade al campo correspondiente conservando los valores existentes y sin duplicarlo. Si hay más de cien coincidencias, concreta la búsqueda para reducir los resultados.
+
+**Volver al formulario** o Escape cierran el buscador sin insertar ningún código. La selección de referencias solo modifica el formulario: no guarda todavía los cambios.
+
+`otherProperties` y los campos de correspondencias externas no disponen de este buscador.
+
+#### Editar conceptos específicos
+
+El campo `narrower` aparece entre `broader` y `related` en los formularios de conceptos. Es un campo calculado: no constituye una columna adicional del CSV.
+
+Añadir B como concepto específico de A incorpora el código de A al campo `broader` de B. Quitar B elimina únicamente esa referencia, conservando los otros conceptos genéricos que B pueda tener.
+
+#### Guardar y corregir errores
+
+Pulsa **Guardar** para validar el vocabulario resultante, incluidas las otras filas afectadas por las relaciones.
+
+Si se detectan errores, no se guarda ningún cambio. El formulario conserva los valores introducidos, marca los campos afectados en rojo y muestra los mensajes junto a ellos. La ventana se desplaza al primer campo con error. Los problemas generales aparecen en un aviso visible.
+
+Si la validación es correcta, todos los cambios se guardan juntos. La ventana se cierra y se actualizan la ficha, los listados, las jerarquías, el grafo y las estadísticas sin recargar la página. Se conserva el estado de navegación cuando es posible.
+
+A diferencia del editor tabular, esta edición no permite guardar contenido inválido como pendiente.
+
+**Cancelar** o la cruz de cierre descartan los cambios del formulario.
+
+#### Cambios de código y ediciones simultáneas
+
+Si modificas `code`, VocLab actualiza las referencias internas de `broader`, `related` y `memberOf`. También cambian la URI del recurso y su URL de consulta. Las correspondencias externas y las IRI escritas en `otherProperties` no se reescriben automáticamente. Revisa esas referencias antes de cambiar un identificador publicado.
+
+Si el vocabulario cambia mientras el formulario está abierto, VocLab rechaza el guardado para evitar sobrescribir otra edición. Los valores se conservan y **Guardar** queda desactivado. Copia los cambios que quieras conservar antes de cancelar y volver a abrir el elemento. La pérdida de sesión o de permisos también impide continuar el guardado.
 
 ## 11. Validación y corrección de errores
 
@@ -686,8 +894,44 @@ Al seleccionar un recurso, VocLab muestra la información disponible. Según el 
 - Relaciones asociativas.
 - Colecciones.
 - Identificadores externos.
+- Otras propiedades RDF, con idiomas, tipos de datos y descripciones anidadas de nodos en blanco.
 
 Las propiedades disponibles dependen de la información incorporada al vocabulario.
+
+Los usuarios autorizados disponen de un botón **Editar** en la ficha para modificar el elemento sin abandonar la consulta. Véase [Edición desde la ficha de un elemento](#edición-desde-la-ficha-de-un-elemento).
+
+### Acceso directo y navegación mediante URLs
+
+VocLab utiliza URLs limpias para facilitar el acceso directo a los vocabularios y a sus recursos.
+
+Cada vocabulario dispone de una URL basada en su alias. Por ejemplo:
+
+```text
+https://ejemplo.org/voclab/voc/videojuegos-2026
+```
+
+Los recursos pueden consultarse directamente añadiendo su código a la URL del vocabulario:
+
+```text
+https://ejemplo.org/voclab/voc/videojuegos-2026/VG001
+```
+
+Este mecanismo es independiente del tipo de recurso, por lo que puede utilizarse para consultar conceptos, colecciones y esquemas de conceptos. Los códigos que contienen determinados caracteres especiales se representan mediante una codificación compatible con las URLs.
+
+Al seleccionar un recurso desde las vistas de navegación, las relaciones entre recursos, los resultados de búsqueda o el grafo, VocLab actualiza la URL sin necesidad de recargar la página.
+
+Este funcionamiento permite:
+
+- Acceder directamente a un recurso.
+- Copiar y compartir la URL de un vocabulario o de un recurso.
+- Guardar enlaces en los marcadores del navegador.
+- Abrir recursos en nuevas pestañas.
+- Utilizar los botones de avanzar y retroceder del navegador para recorrer los recursos consultados.
+
+El acceso mediante una URL directa no modifica los permisos establecidos para el vocabulario. Si es privado, el usuario deberá autenticarse y disponer de los permisos correspondientes.
+
+El idioma de la interfaz se gestiona independientemente de las URLs. Las direcciones de consulta de VocLab tampoco sustituyen a los identificadores URI utilizados en la representación RDF del vocabulario.
+
 
 ### Ordenación por notación
 
@@ -767,7 +1011,18 @@ VocLab permite exportar los vocabularios que han superado la validación en dife
 
 Los formatos tabulares permiten conservar y reutilizar la estructura de datos utilizada por VocLab. Los formatos RDF representan los recursos y sus relaciones mediante identificadores URI y propiedades semánticas, siguiendo el modelo SKOS. Los formatos CSV y TBL permiten descargar el contenido del vocabulario conservando su estructura de columnas.
 
-En la página de visualización del vocabulario están disponibles para la exportación en los diferentes formatos.
+En la página de visualización del vocabulario se encuentran los botones de descarga correspondientes a los diferentes formatos de exportación.
+
+También es posible descargar un vocabulario mediante su URL de exportación directa, indicando el alias y el formato deseado. Por ejemplo:
+
+```text
+https://ejemplo.org/voclab/export/videojuegos-2026/csv
+https://ejemplo.org/voclab/export/videojuegos-2026/tbl
+https://ejemplo.org/voclab/export/videojuegos-2026/turtle
+https://ejemplo.org/voclab/export/videojuegos-2026/rdfxml
+```
+
+Estas URLs están sujetas a las mismas condiciones de validación, visibilidad y permisos que las descargas realizadas desde la interfaz.
 
 ### Exportación RDF
 
@@ -822,6 +1077,12 @@ Cuando el vocabulario contiene colecciones, VocLab las identifica mediante la cl
 
 Este procedimiento permite mantener una estructura tabular sencilla, evitando que el usuario tenga que introducir información redundante. VocLab se encarga de generar las declaraciones y relaciones complementarias necesarias durante la exportación RDF.
 
+#### Exportación de otras propiedades RDF
+
+Las entradas de `otherProperties` se exportan conservando los recursos, literales, idiomas, tipos de datos, clases adicionales y estructuras de nodos en blanco. Turtle incluye declaraciones de prefijos; RDF/XML incorpora las declaraciones de espacios de nombres necesarias.
+
+Las abreviaturas y los identificadores internos de los nodos en blanco pueden cambiar sin alterar el significado RDF. Para comprobar un intercambio entre herramientas, debe revisarse la conservación de los términos y sus relaciones, no únicamente la igualdad textual de los archivos.
+
 ### Condiciones de exportación
 
 VocLab solo permite exportar vocabularios que hayan superado la validación. Si un vocabulario se encuentra pendiente de revisión, será necesario corregir los errores detectados antes de exportarlo. Además, deben cumplirse las condiciones de acceso correspondientes:
@@ -848,7 +1109,7 @@ Cuando se pretenda reutilizar el vocabulario en otras herramientas, es recomenda
 
 ## 15. Eliminación de vocabularios
 
-Los usuarios pueden eliminar los vocabularios que tienen asignados. Esta operación se realiza pulsando sobre el botón **Eliminar** disponible en la entrada de cada vocabulario del panel principal de la aplicación.
+Los usuarios pueden eliminar los vocabularios de los que son propietarios. Los administradores pueden eliminar cualquier vocabulario de la instalación. Los colaboradores no pueden eliminar los vocabularios que tienen asignados. Esta operación se realiza pulsando sobre el botón **Eliminar** disponible en la entrada de cada vocabulario del panel principal de la aplicación.
 
 Al eliminar un vocabulario también se borran sus asociaciones con los usuarios.
 
@@ -894,7 +1155,7 @@ Los colaboradores pueden editar conceptos y colecciones, consultar los errores d
 
 > Comprueba la cabecera y el contenido del archivo:
 >
-> - La cabecera contiene las dieciséis columnas esperadas, con los nombres y en el orden indicados en el [apartado 5](#5-estructura-y-organización-de-los-datos).
+> - La cabecera contiene las dieciséis columnas originales y, opcionalmente, `otherProperties` como última columna, con los nombres y en el orden indicados en el [apartado 5](#5-estructura-y-organización-de-los-datos).
 > - Cada fila contiene el número de campos esperado y cada recurso tiene un código único.
 > - Las etiquetas incluyen el código de idioma correspondiente.
 > - Los valores múltiples de una celda se separan mediante `|`.
@@ -946,8 +1207,11 @@ Los colaboradores pueden editar conceptos y colecciones, consultar los errores d
 | `broadMatch` | URI de un concepto externo más general | `https://ejemplo.org/conceptos/videojuegos` |
 | `narrowMatch` | URI de un concepto externo más específico | `https://ejemplo.org/conceptos/plataformas` |
 | `relatedMatch` | URI de un concepto externo asociado | `https://ejemplo.org/conceptos/combate` |
+| `otherProperties` | Propiedades y objetos RDF adicionales; columna opcional | `rdf:type schema:DefinedTerm` |
 
-En los archivos tabulares, los valores múltiples se separan mediante `|`. En el editor de VocLab, estos valores se presentan en líneas independientes.
+En los archivos tabulares y en el formulario de edición desde la ficha, los valores múltiples se separan mediante `|`. El editor tabular los presenta en líneas independientes. Los escapes `\|` y `\\` permiten representar barras verticales literales y barras inversas dentro de un valor.
+
+El formulario de conceptos incluye además `narrower`, calculado a partir de las relaciones `broader`. Este campo no se añade como columna al archivo tabular.
 
 ## Anexo B. Referencia de propiedades SKOS
 

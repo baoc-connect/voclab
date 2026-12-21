@@ -19,6 +19,7 @@ require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/layout.php';
 require_once __DIR__ . '/app/vocabulary_utils.php';
 require_once __DIR__ . '/app/source_importer.php';
+require_once __DIR__ . '/app/urls.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
@@ -31,6 +32,7 @@ $user = current_user();
 $error = '';
 
 $form = [
+	'alias' => '',
 	'title' => '',
 	'description' => '',
 	'base_uri' => '',
@@ -42,7 +44,7 @@ $form = [
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 	verify_csrf_token();
-
+	$form['alias'] = strtolower(trim($_POST['alias'] ?? ''));
 	$form['title'] = trim($_POST['title'] ?? '');
 	$form['description'] = trim($_POST['description'] ?? '');
 	$form['base_uri'] = trim($_POST['base_uri'] ?? '');
@@ -73,7 +75,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	);
 
 	// Validate vocabulary metadata.
-	if ($form['title'] === '') {
+	if ($form['alias'] === '') {
+
+		$error = t('alias_required');
+
+	} elseif (!is_valid_vocabulary_alias($form['alias'])) {
+
+		$error = t('alias_invalid');
+
+	} elseif (vocabulary_alias_exists($form['alias'])) {
+
+		$error = t('alias_exists');
+
+	} elseif ($form['title'] === '') {
 
 		$error = t('title_required');
 
@@ -88,9 +102,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 		$error = t('base_uri_invalid');
 
+	} elseif ($form['prefix'] === '') {
+
+		$error = t('prefix_required');
+
 	} elseif (!is_valid_vocabulary_prefix($form['prefix'])) {
 
 		$error = t('prefix_invalid');
+
+	} elseif (
+		isset(voclab_standard_namespaces()[$form['prefix']]) &&
+		voclab_standard_namespaces()[$form['prefix']] !== $form['base_uri']
+	) {
+
+		$error = t('namespaces_standard_reserved');
 
 	} elseif (empty($available_languages)) {
 
@@ -128,11 +153,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 		} else {
 
+			// Use the namespace definitions already resolved during RDF conversion.
+			$imported_settings = $source_result['settings'] ?? [];
+
 			// Validate the internal vocabulary representation.
 			$validation = validate_vocabulary_content(
 				$source_result['source_content'],
 				$source_result['source_format'],
-				$available_languages
+				$available_languages,
+				[
+					'settings' => $imported_settings,
+					'prefix' => $form['prefix'],
+					'base_uri' => $form['base_uri']
+				]
 			);
 
 			$validation_status = $validation['is_valid']
@@ -142,6 +175,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$data = array_merge(
 				$metadata,
 				[
+					'alias' => $form['alias'],
+
 					'original_filename' =>
 						$source_result['original_filename'],
 
@@ -158,6 +193,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 						$form['is_public']
 				]
 			);
+
+			$data['settings'] = $imported_settings;
 
 			// Create the vocabulary.
 			try {
@@ -180,17 +217,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					$import_report
 				);
 
-				redirect('index.php');
+				redirect(vocabulary_management_url('dashboard'));
 
 			} catch (Throwable $exception) {
 
 				error_log($exception->getMessage());
 
-				$error = t('error_creating_vocabulary')
-					. ': '
-					. $exception->getMessage()
-					. ' [' . $exception->getFile()
-					. ':' . $exception->getLine() . ']';
+				if (is_duplicate_vocabulary_alias($exception)) {
+
+					$error = t('alias_exists');
+
+				} else {
+
+					$error = t('error_creating_vocabulary');
+				}
 			}
 		}
 	}
@@ -219,7 +259,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		</header>
 
 		<nav class="d-flex flex-wrap gap-2 mb-4">
-			<a href="index.php" class="btn btn-primary">
+			<a
+				href="<?= vocabulary_management_url_html('dashboard') ?>"
+				class="btn btn-primary"
+			>
 				<?= e('back_to_dashboard') ?>
 			</a>
 		</nav>
@@ -238,8 +281,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 							</div>
 						<?php endif; ?>
 
-						<form method="post" action="new_vocabulary.php" enctype="multipart/form-data">
+						<form
+							method="post"
+							action="<?= vocabulary_management_url_html('new') ?>"
+							enctype="multipart/form-data"
+						>
 							<?= csrf_field() ?>
+
+							<div class="mb-3">
+								<label for="alias" class="form-label">
+									<?= e('alias') ?>
+								</label>
+
+								<input
+									type="text"
+									id="alias"
+									name="alias"
+									class="form-control"
+									value="<?= htmlspecialchars($form['alias'], ENT_QUOTES, 'UTF-8') ?>"
+									maxlength="64"
+									pattern="[A-Za-z0-9_\-]+"
+									aria-describedby="alias-help"
+									required
+								>
+
+								<div id="alias-help" class="form-text">
+									<?= e('alias_help') ?>
+								</div>
+							</div>
+
 							<div class="mb-3">
 								<label for="title" class="form-label"><?= e('title') ?></label>
 
@@ -285,7 +355,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 									id="prefix"
 									name="prefix"
 									class="form-control"
-									value="<?= htmlspecialchars($form['prefix']) ?>"
+									value="<?= htmlspecialchars($form['prefix'], ENT_QUOTES, 'UTF-8') ?>"
+									required
 								>
 
 								<div class="form-text">
@@ -348,7 +419,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 									<?= e('save') ?>
 								</button>
 
-								<a href="index.php" class="btn btn-secondary">
+								<a
+									href="<?= vocabulary_management_url_html('dashboard') ?>"
+									class="btn btn-secondary"
+								>
 									<?= e('cancel') ?>
 								</a>
 							</div>

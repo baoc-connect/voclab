@@ -10,6 +10,8 @@
  */
 
 require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/other_properties.php';
+require_once __DIR__ . '/multivalue.php';
 
 
 /**
@@ -21,10 +23,47 @@ require_once __DIR__ . '/i18n.php';
  * rejects associative relations between resources that belong to the same
  * hierarchical path.
  */
-function validate_vocabulary_content(string $content, string $format, array $available_languages): array
+function validate_vocabulary_content(
+    string $content,
+    string $format,
+    array $available_languages,
+    array $context = []
+): array
 {
 	$errors = [];
 	$warnings = [];
+
+    $error_details = [];
+    $recorded_errors = 0;
+    $error_resource_code = null;
+    $error_field = null;
+
+    /**
+     * Records pending errors before changing their validation context.
+     */
+    $set_error_context = function (
+        ?string $resource_code,
+        ?string $field
+    ) use (
+        &$errors,
+        &$error_details,
+        &$recorded_errors,
+        &$error_resource_code,
+        &$error_field
+    ): void {
+        while ($recorded_errors < count($errors)) {
+            $error_details[] = [
+                'message' => $errors[$recorded_errors],
+                'resource_code' => $error_resource_code,
+                'field' => $error_field
+            ];
+
+            $recorded_errors++;
+        }
+
+        $error_resource_code = $resource_code;
+        $error_field = $field;
+    };
 
 	// Define the exact column order expected by the VocLab vocabulary template.
 	$expected_columns = [
@@ -70,10 +109,18 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 	$header = $parsed['header'];
 	$rows = $parsed['rows'];
 
-	if ($header !== $expected_columns) {
+	// Accept legacy tables and tables with the optional final column.
+	$extended_columns = array_merge(
+		$expected_columns,
+		['otherProperties']
+	);
+
+	if ($header !== $expected_columns && $header !== $extended_columns) {
 		$errors[] = t('csv_wrong_header');
-		$errors[] = t('csv_expected_header') . ': ' . implode(',', $expected_columns);
-		$errors[] = t('csv_found_header') . ': ' . implode(',', $header);
+		$errors[] = t('csv_expected_header') . ': ' .
+			implode(',', $extended_columns);
+		$errors[] = t('csv_found_header') . ': ' .
+			implode(',', $header);
 	}
 
 	// Collect identifiers and relationship data for cross-row validation.
@@ -91,6 +138,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		$resource_type = strtolower(trim($row['resource_type'] ?? ''));
 		$code = trim($row['code'] ?? '');
 		$pref_label = trim($row['prefLabel'] ?? '');
+
+        $set_error_context($code, 'resource_type');		
 
 		// Only one explicit concept scheme is allowed per vocabulary.
 		if ($resource_type === 'conceptscheme') {
@@ -117,6 +166,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 				': concept, collection, conceptscheme.';
 		}
 
+        $set_error_context($code, 'code');
+		
 		if ($code === '') {
 			$errors[] = validator_line($line_number) . ': ' . t('csv_code_empty');
 		} else {
@@ -133,6 +184,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 			}
 		}
 
+        $set_error_context($code, 'prefLabel');
+		
 		if ($pref_label === '') {
 			$errors[] = validator_line($line_number) . ': ' . t('csv_preflabel_empty');
 		} else {
@@ -151,6 +204,7 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		];
 
 		foreach ($language_fields as $field_name => $display_name) {
+			$set_error_context($code, $field_name);
 			$field_value = trim($row[$field_name] ?? '');
 
 			if ($field_value === '') {
@@ -179,7 +233,7 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		];
 
 		foreach ($mapping_fields as $field_name) {
-
+            $set_error_context($code, $field_name);
 			$mapping_values = parse_code_list($row[$field_name] ?? '');
 
 			if (empty($mapping_values)) {
@@ -229,9 +283,12 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		}
 	}
 
+    $set_error_context(null, null);
+	
 	// Validate references between resources after all rows have been indexed.
 	foreach ($resources as $code => $resource) {
 		foreach (['broader', 'related'] as $property) {
+            $set_error_context((string) $code, $property);
 			$targets = $resource[$property];
 
 			if ($targets === []) {
@@ -276,6 +333,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 			}
 		}
 
+        $set_error_context((string) $code, 'memberOf');
+		
 		foreach ($resource['memberOf'] as $target_code) {
 			if (!isset($resources[$target_code])) {
 				$errors[] =
@@ -303,6 +362,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		}
 	}
 
+    $set_error_context(null, 'hierarchy');
+	
 	// Hierarchical broader relations must not contain cycles.
 	$cycle_errors = detect_hierarchical_cycles($broader_graph, $resources);
 
@@ -310,6 +371,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		$errors[] = $cycle_error;
 	}
 
+    $set_error_context(null, 'memberOf');
+	
 	// Collection membership relations must not contain cycles.
 	$collection_cycle_errors = detect_collection_cycles($collection_graph, $resources);
 
@@ -321,6 +384,8 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 	foreach ($related_relations as $relation) {
 		$source = $relation['source'];
 		$target = $relation['target'];
+
+		$set_error_context((string) $source, 'related');
 
 		if (are_in_same_hierarchical_path($source, $target, $broader_graph)) {
 			$errors[] =
@@ -338,12 +403,110 @@ function validate_vocabulary_content(string $content, string $format, array $ava
 		}
 	}
 
-	return [
-		'is_valid' => count($errors) === 0,
-		'errors' => $errors,
-		'warnings' => $warnings,
-		'rows' => $rows
-	];
+	// Additional RDF properties affect validation status, not form submission.
+	$property_namespaces = null;
+
+	foreach ($rows as $property_row) {
+
+        $set_error_context(
+            (string) ($property_row['code'] ?? ''),
+            'otherProperties'
+        );
+	
+		$property_text = trim(
+			$property_row['otherProperties'] ?? ''
+		);
+
+		if ($property_text === '') {
+			continue;
+		}
+
+		$property_number = 0;
+
+		try {
+			if ($property_namespaces === null) {
+				$property_namespaces = voclab_get_namespaces(
+					$context['settings'] ?? []
+				);
+
+				$own_prefix = $context['prefix'] ?? '';
+				$own_base_uri = $context['base_uri'] ?? '';
+
+				if ($own_prefix !== '' && $own_base_uri !== '') {
+					$property_namespaces =
+						voclab_other_properties_namespaces(
+							$context['settings'] ?? [],
+							$own_prefix,
+							$own_base_uri
+						);
+				}
+			}
+
+			$property_entries = voclab_split_other_properties(
+				$property_text
+			);
+
+			foreach ($property_entries as $property_entry) {
+				$property_number++;
+
+				$unknown_prefix = voclab_find_unknown_property_prefix(
+					$property_entry,
+					$property_namespaces
+				);
+
+				if ($unknown_prefix !== null) {
+					$errors[] = sprintf(
+						t('other_properties_validation_error'),
+						(int) ($property_row['_line_number'] ?? 0),
+						(string) ($property_row['code'] ?? ''),
+						(string) $property_number,
+						sprintf(
+							t('other_properties_unknown_prefix'),
+							$unknown_prefix
+						)
+					);
+
+					continue;
+				}
+
+				try {
+					voclab_parse_other_property(
+						$property_entry,
+						$property_namespaces
+					);
+				} catch (InvalidArgumentException $exception) {
+					$errors[] = sprintf(
+						t('other_properties_validation_error'),
+						(int) ($property_row['_line_number'] ?? 0),
+						(string) ($property_row['code'] ?? ''),
+						(string) $property_number,
+						$exception->getMessage()
+					);
+				}
+			}
+		} catch (InvalidArgumentException | UnexpectedValueException $exception) {
+			$errors[] = sprintf(
+				t('other_properties_validation_error'),
+				(int) ($property_row['_line_number'] ?? 0),
+				(string) ($property_row['code'] ?? ''),
+				$property_number > 0
+					? (string) $property_number
+					: '—',
+				$exception->getMessage()
+			);
+		}
+	}
+
+
+    $set_error_context(null, null);
+
+    return [
+        'is_valid' => count($errors) === 0,
+        'errors' => $errors,
+        'error_details' => $error_details,
+        'warnings' => $warnings,
+        'rows' => $rows
+    ];
 }
 
 
@@ -401,7 +564,7 @@ function parse_vocabulary_table(string $content, string $format): array
 	}
 
 	// Read and normalize the header before validating individual rows.
-	$raw_header = str_getcsv($non_empty_lines[0], $delimiter, '"', "\\");
+	$raw_header = str_getcsv($non_empty_lines[0], $delimiter, '"', '');
 	$raw_header = array_map('trim', $raw_header);
 
 	$header = normalize_vocabulary_header($raw_header);
@@ -411,7 +574,7 @@ function parse_vocabulary_table(string $content, string $format): array
 
 	for ($i = 1; $i < count($non_empty_lines); $i++) {
 		$line_number = $i + 1;
-		$values = str_getcsv($non_empty_lines[$i], $delimiter, '"', "\\");
+		$values = str_getcsv($non_empty_lines[$i], $delimiter, '"', '');
 
 		if (count($values) !== $expected_count) {
 			$errors[] =
@@ -595,24 +758,11 @@ function parse_language_tagged_values(string $text): array
 
 
 /**
- * Splits a pipe-separated field into clean non-empty values.
+ * Splits a pipe-separated field, decoding escaped pipes and backslashes.
  */
 function parse_pipe_list(string $text): array
 {
-	$text = trim($text);
-
-	if ($text === '') {
-		return [];
-	}
-
-	$parts = explode('|', $text);
-	$parts = array_map('trim', $parts);
-
-	$parts = array_filter($parts, function ($part) {
-		return $part !== '';
-	});
-
-	return array_values($parts);
+    return voclab_multivalue_split($text);
 }
 
 
@@ -989,7 +1139,8 @@ function normalize_vocabulary_header(array $header): array
 		'closematch' => 'closeMatch',
 		'broadmatch' => 'broadMatch',
 		'narrowmatch' => 'narrowMatch',
-		'relatedmatch' => 'relatedMatch'
+		'relatedmatch' => 'relatedMatch',
+		'otherproperties' => 'otherProperties'
 	];
 
 	$normalized = [];

@@ -136,6 +136,7 @@ CREATE TABLE voclab_vocabularies (
 	id INT AUTO_INCREMENT PRIMARY KEY,
 	created_by INT NULL,
 
+	alias VARCHAR(64) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
 	title VARCHAR(255) NOT NULL,
 	description TEXT NULL,
 
@@ -147,6 +148,7 @@ CREATE TABLE voclab_vocabularies (
 	source_format ENUM('csv', 'tsv') NOT NULL DEFAULT 'tsv',
 	source_content LONGTEXT NOT NULL,
 	import_report JSON NULL,
+	settings JSON NULL,
 
 	validation_status ENUM('pending', 'valid', 'invalid') NOT NULL DEFAULT 'pending',
 
@@ -160,6 +162,7 @@ CREATE TABLE voclab_vocabularies (
 		REFERENCES voclab_users(id)
 		ON DELETE SET NULL,
 	
+	UNIQUE INDEX uq_voclab_vocabularies_alias (alias),
 	INDEX idx_voclab_vocabularies_title (title),
 	INDEX idx_voclab_vocabularies_status (validation_status),
 	INDEX idx_voclab_vocabularies_public (is_public),

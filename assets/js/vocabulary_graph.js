@@ -327,12 +327,7 @@
 		}
 
 		if (typeof value === 'string') {
-			return value
-				.split('|')
-				.map(function (item) {
-					return item.trim();
-				})
-				.filter(Boolean);
+			return window.VocLabMultivalue.split(value);
 		}
 
 		if (typeof value === 'object') {
@@ -2007,6 +2002,152 @@
 			});
 		}
 	}	
+
+
+    /**
+     * Refreshes graph indexes and visible nodes after resource editing.
+     *
+     * Preserves expanded branches, existing node positions and SVG zoom.
+     */
+    function refreshGraphAfterSave(event) {
+        const originalCode = String(event.detail?.originalCode ?? '');
+        const resourceCode = String(event.detail?.resourceCode ?? '');
+
+        function updatedCode(code) {
+            const value = String(code);
+
+            return originalCode !== ''
+                && originalCode !== resourceCode
+                && value === originalCode
+                ? resourceCode
+                : value;
+        }
+
+        pauseSimulation();
+        hideTooltip();
+
+        if (singleClickTimer) {
+            window.clearTimeout(singleClickTimer);
+            singleClickTimer = null;
+        }
+
+        const previousExpanded = new Set(
+            Array.from(expandedCodes, updatedCode)
+        );
+
+        const previousPositions = new Map();
+
+        graphNodes.forEach(function (node) {
+            previousPositions.set(
+                updatedCode(node.code),
+                {
+                    x: node.x,
+                    y: node.y,
+                    vx: node.vx,
+                    vy: node.vy,
+                    fx: node.fx,
+                    fy: node.fy
+                }
+            );
+        });
+
+        const hasCollections = normalizeResources().some(
+            function (resource) {
+                return getResourceType(resource) === 'collection';
+            }
+        );
+
+        if (graphMode === 'collections' && !hasCollections) {
+            graphMode = 'concepts';
+        }
+
+        buildGraphIndexes();
+
+        expandedCodes = new Set(
+            Array.from(previousExpanded).filter(function (code) {
+                return (
+                    conceptByCode.has(code)
+                    || collectionByCode.has(code)
+                ) && hasChildren(code);
+            })
+        );
+
+        visibleCodes = getReachableCodes();
+
+        const conceptsButton = document.getElementById(
+            'graph-mode-concepts'
+        );
+
+        const collectionsButton = document.getElementById(
+            'graph-mode-collections'
+        );
+
+        [
+            [conceptsButton, graphMode === 'concepts'],
+            [collectionsButton, graphMode === 'collections']
+        ].forEach(function ([button, active]) {
+            if (!button) {
+                return;
+            }
+
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+
+        if (collectionsButton) {
+            collectionsButton.disabled = !hasCollections;
+        }
+
+        const legend = document.getElementById(
+            'graph-membership-legend'
+        );
+
+        if (legend) {
+            legend.classList.toggle(
+                'd-none',
+                graphMode !== 'collections'
+            );
+        }
+
+        // If unopened, the graph will render from current data on opening.
+        if (!svg || !nodeLayer || !linkLayer) {
+            graphNodes = [];
+            graphLinks = [];
+            return;
+        }
+
+        graphNodes = Array.from(visibleCodes, function (code) {
+            const node = createNode(code);
+            const position = previousPositions.get(code);
+
+            if (position) {
+                Object.assign(node, position);
+            }
+
+            return node;
+        });
+
+        buildVisibleLinks();
+
+        // Recreate rendered nodes so labels and sizes are refreshed too.
+        nodeLayer.selectAll('*').interrupt().remove();
+        linkLayer.selectAll('*').interrupt().remove();
+
+        updateGraphSelections();
+
+        const modalElement = document.getElementById(
+            'vocabulary-graph-modal'
+        );
+
+        if (!modalElement?.classList.contains('show')) {
+            pauseSimulation();
+        }
+    }
+
+    document.addEventListener(
+        'voclab:vocabulary-updated',
+        refreshGraphAfterSave
+    );
 
 
 	window.VocLabGraph = {

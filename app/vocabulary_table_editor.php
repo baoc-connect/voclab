@@ -15,74 +15,91 @@
 /**
  * Converts stored CSV or TSV source content into table headers and row data.
  *
+ * Adds the optional otherProperties column to existing vocabularies.
  * Empty source content or unreadable temporary streams return an empty table.
  */
-function parse_source_content_to_table(string $source_content, string $source_format): array
+function parse_source_content_to_table(
+    string $source_content,
+    string $source_format
+): array
 {
-	$delimiter = vocabulary_table_get_delimiter($source_format);
+    $delimiter = vocabulary_table_get_delimiter($source_format);
 
-	$source_content = trim($source_content);
+    $source_content = trim($source_content);
 
-	if ($source_content === '') {
-		return [
-			'headers' => [],
-			'rows' => []
-		];
-	}
+    if ($source_content === '') {
+        return [
+            'headers' => [],
+            'rows' => []
+        ];
+    }
 
-	$handle = fopen('php://temp', 'r+');
+    $handle = fopen('php://temp', 'r+');
 
-	if ($handle === false) {
-		return [
-			'headers' => [],
-			'rows' => []
-		];
-	}
+    if ($handle === false) {
+        return [
+            'headers' => [],
+            'rows' => []
+        ];
+    }
 
-	fwrite($handle, $source_content);
-	rewind($handle);
+    fwrite($handle, $source_content);
+    rewind($handle);
 
-	$headers = fgetcsv($handle, 0, $delimiter, '"', '');
+    $headers = fgetcsv($handle, 0, $delimiter, '"', '');
 
-	if ($headers === false || $headers === null) {
-		fclose($handle);
+    if ($headers === false || $headers === null) {
+        fclose($handle);
 
-		return [
-			'headers' => [],
-			'rows' => []
-		];
-	}
+        return [
+            'headers' => [],
+            'rows' => []
+        ];
+    }
 
-	$headers = array_map(function ($header) {
-		return trim((string) $header);
-	}, $headers);
+    $headers = array_map(function ($header) {
+        return trim((string) $header);
+    }, $headers);
 
-	$headers = array_values(array_filter($headers, function ($header) {
-		return $header !== '';
-	}));
+    $headers = array_values(array_filter($headers, function ($header) {
+        return $header !== '';
+    }));
 
-	$rows = [];
+    $rows = [];
 
-	while (($row = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
-		if (vocabulary_table_row_is_empty($row)) {
-			continue;
-		}
+    while (($row = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
+        if (vocabulary_table_row_is_empty($row)) {
+            continue;
+        }
 
-		$item = [];
+        $item = [];
 
-		foreach ($headers as $index => $header) {
-			$item[$header] = isset($row[$index]) ? (string) $row[$index] : '';
-		}
+        foreach ($headers as $index => $header) {
+            $item[$header] = isset($row[$index])
+                ? (string) $row[$index]
+                : '';
+        }
 
-		$rows[] = $item;
-	}
+        $rows[] = $item;
+    }
 
-	fclose($handle);
+    fclose($handle);
 
-	return [
-		'headers' => $headers,
-		'rows' => $rows
-	];
+    // Add the optional column to existing vocabularies when editing.
+    if (!in_array('otherProperties', $headers, true)) {
+        $headers[] = 'otherProperties';
+
+        foreach ($rows as &$item) {
+            $item['otherProperties'] = '';
+        }
+
+        unset($item);
+    }
+
+    return [
+        'headers' => $headers,
+        'rows' => $rows
+    ];
 }
 
 

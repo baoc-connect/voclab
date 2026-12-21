@@ -13,6 +13,7 @@ require_once __DIR__ . '/app/auth.php';
 require_once __DIR__ . '/app/users.php';
 require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/layout.php';
+require_once __DIR__ . '/app/urls.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
@@ -137,7 +138,10 @@ $normal_users = get_users_by_role('user');
 		</header>
 
 		<nav class="d-flex flex-wrap gap-2 mb-4">
-			<a href="index.php" class="btn btn-primary">
+			<a
+				href="<?= vocabulary_management_url_html('dashboard') ?>"
+				class="btn btn-primary"
+			>
 				<?= e('back_to_dashboard') ?>
 			</a>
 		</nav>
@@ -182,7 +186,10 @@ mlopez,María López,mlopez@example.org,OtraClaveTemporal456,user,es
 admin2,Administrador Secundario,admin2@example.org,ClaveAdmin123,admin,en</pre>
 				</div>
 
-				<form method="post" action="manage_users.php">
+				<form
+					method="post"
+					action="<?= user_management_url_html('new') ?>"
+				>
 					<?= csrf_field() ?>
 					<div class="mb-3">
 						<label for="batch_users" class="form-label visually-hidden">
@@ -252,14 +259,24 @@ admin2,Administrador Secundario,admin2@example.org,ClaveAdmin123,admin,en</pre>
 										<td data-label="<?= e('actions') ?>">
 											<div class="d-flex flex-wrap gap-2">
 												<a
-													href="edit_user.php?id=<?= urlencode((string) $admin_user['id']) ?>"
+													href="<?= user_management_url_html(
+														'edit',
+														(int) $admin_user['id']
+													) ?>"
 													class="btn btn-primary btn-sm"
 												>
 													<?= e('edit') ?>
 												</a>
 
 												<?php if ($admin_user['username'] !== 'admin'): ?>
-													<form method="post" action="delete_user.php" class="inline-delete-form">
+													<form
+														method="post"
+														action="<?= user_management_url_html(
+															'delete',
+															(int) $admin_user['id']
+														) ?>"
+														class="inline-delete-form"
+													>
 														<?= csrf_field() ?>
 														<input type="hidden" name="id" value="<?= htmlspecialchars((string) $admin_user['id']) ?>">
 
@@ -331,13 +348,23 @@ admin2,Administrador Secundario,admin2@example.org,ClaveAdmin123,admin,en</pre>
 										<td data-label="<?= e('actions') ?>">
 											<div class="d-flex flex-wrap gap-2">
 												<a
-													href="edit_user.php?id=<?= urlencode((string) $normal_user['id']) ?>"
+													href="<?= user_management_url_html(
+														'edit',
+														(int) $normal_user['id']
+													) ?>"
 													class="btn btn-primary btn-sm"
 												>
 													<?= e('edit') ?>
 												</a>
 
-												<form method="post" action="delete_user.php" class="inline-delete-form">
+												<form
+													method="post"
+													action="<?= user_management_url_html(
+														'delete',
+														(int) $normal_user['id']
+													) ?>"
+													class="inline-delete-form"
+												>
 													<?= csrf_field() ?>
 													<input type="hidden" name="id" value="<?= htmlspecialchars((string) $normal_user['id']) ?>">
 
@@ -403,6 +430,6 @@ admin2,Administrador Secundario,admin2@example.org,ClaveAdmin123,admin,en</pre>
 	</div>
 
 	<?php render_vendor_scripts(false, false); ?>
-	<script src="assets/js/confirm_delete.js"></script>
+	<script src="<?= app_url_html('assets/js/confirm_delete.js') ?>"></script>
 </body>
 </html>

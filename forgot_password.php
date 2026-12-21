@@ -88,7 +88,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 						<?php else: ?>
 
-							<form method="post" action="forgot_password.php">
+							<form
+								method="post"
+								action="<?= authentication_url_html('forgot_password') ?>"
+							>
 								<?= csrf_field() ?>
 
 								<div class="mb-4">
@@ -118,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 						<?php endif; ?>
 
 						<div class="mt-3 text-center">
-							<a href="login.php">
+							<a href="<?= authentication_url_html('login') ?>">
 								<?= e('back_to_login') ?>
 							</a>
 						</div>

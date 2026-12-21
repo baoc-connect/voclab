@@ -8,15 +8,41 @@
  */
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/urls.php';
 
 
 /**
- * Redirects the browser to another URL and stops script execution.
+ * Redirects the browser to a local application URL
+ * and stops script execution.
  */
 function redirect(string $url): void
 {
-	header('Location: ' . $url);
-	exit;
+    // Resolve legacy administrator setup redirects.
+    if (
+        $url === 'setup_admin.php'
+        || $url === app_url('setup_admin.php')
+    ) {
+
+        $url = authentication_url('setup_admin');
+
+    } elseif (!str_starts_with($url, '/')) {
+
+        $url = app_url($url);
+    }
+
+    if (!is_local_app_url($url)) {
+
+        $url = app_url();
+    }
+
+    $status = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+        ? 303
+        : 302;
+
+    header('Location: ' . $url, true, $status);
+
+    exit;
 }
 
 
@@ -220,17 +246,66 @@ function current_user(): ?array
 }
 
 
+
+/**
+ * Stores the current navigation URL in the session
+ * so it can be recovered after authentication.
+ *
+ * POST requests are not stored or replayed.
+ */
+function remember_login_return_url(): void
+{
+	start_session_if_needed();
+
+	if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+
+		unset($_SESSION['return_url']);
+
+		return;
+	}
+
+	$return_url = safe_return_url(
+		$_SERVER['REQUEST_URI'] ?? ''
+	);
+
+	$_SESSION['return_url'] = $return_url;
+}
+
+
+/**
+ * Retrieves and removes the navigation URL stored
+ * before authentication.
+ */
+function consume_login_return_url(): string
+{
+	start_session_if_needed();
+
+	$return_url = safe_return_url(
+		$_SESSION['return_url'] ?? ''
+	);
+
+	unset($_SESSION['return_url']);
+
+	return $return_url;
+}
+
+
 /**
  * Requires an authenticated user to access the current page.
  *
- * Unauthenticated users are redirected to the login page.
+ * Unauthenticated users are redirected to the login page
+ * after storing the requested navigation URL.
  */
 function require_login(): void
 {
-	if (current_user() === null) {
-		redirect('login.php');
-	}
+    if (current_user() === null) {
+
+        remember_login_return_url();
+
+        redirect(authentication_url('login'));
+    }
 }
+
 
 
 /**
@@ -243,11 +318,15 @@ function require_admin(): void
 	$user = current_user();
 
 	if ($user === null || $user['role'] !== 'admin') {
+
+		http_response_code(403);
+
 		if (function_exists('t')) {
+
 			die(t('permission_denied'));
 		}
 
-		die('No tienes permiso para acceder a esta página.');
+		die('Permission denied.');
 	}
 }
 

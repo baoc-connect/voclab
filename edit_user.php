@@ -13,6 +13,7 @@ require_once __DIR__ . '/app/auth.php';
 require_once __DIR__ . '/app/users.php';
 require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/layout.php';
+require_once __DIR__ . '/app/routing.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
@@ -20,16 +21,23 @@ if (admin_password_is_pending()) {
 
 require_admin();
 
-$user_id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+// Resolve the user ID from the clean or legacy URL.
+$user_id = resolve_user_id(
+    $_GET['id'] ?? $_POST['id'] ?? null
+);
 
 if ($user_id <= 0) {
-	die(t('user_invalid_id'));
+
+    http_response_code(400);
+    die(t('user_invalid_id'));
 }
 
 $edited_user = get_user_by_id($user_id);
 
 if ($edited_user === null) {
-	die(t('user_not_found'));
+
+    http_response_code(404);
+    die(t('user_not_found'));
 }
 
 $error = '';
@@ -43,8 +51,17 @@ $form = [
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-	verify_csrf_token();
-	$form['username'] = trim($_POST['username'] ?? '');
+
+    verify_csrf_token();
+
+    // Check that the submitted ID matches the resolved user ID.
+    if (($_POST['id'] ?? null) !== (string) $user_id) {
+
+        http_response_code(409);
+        die(t('user_invalid_id'));
+    }
+
+    $form['username'] = trim($_POST['username'] ?? '');
 	$form['full_name'] = trim($_POST['full_name'] ?? '');
 	$form['email'] = trim($_POST['email'] ?? '');
 	$form['role'] = strtolower(trim($_POST['role'] ?? ''));
@@ -85,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$error = implode(' ', $errors);
 	} else {
 		update_user($user_id, $data);
-		redirect('manage_users.php');
+		redirect(user_management_url('dashboard'));
 	}
 }
 
@@ -113,11 +130,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 		<nav class="d-flex flex-wrap gap-2 mb-4">
 
-			<a href="index.php" class="btn btn-primary">
+			<a
+				href="<?= vocabulary_management_url_html('dashboard') ?>"
+				class="btn btn-primary"
+			>
 				<?= e('back_to_dashboard') ?>
 			</a>
 
-			<a href="manage_users.php" class="btn btn-primary">
+			<a
+				href="<?= user_management_url_html('dashboard') ?>"
+				class="btn btn-primary"
+			>
 				<?= e('back_to_user_management') ?>
 			</a>
 
@@ -137,9 +160,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 							</div>
 						<?php endif; ?>
 
-						<form method="post" action="edit_user.php">
+						<form
+							method="post"
+							action="<?= user_management_url_html('edit', $user_id) ?>"
+						>
 							<?= csrf_field() ?>
-							<input type="hidden" name="id" value="<?= htmlspecialchars((string) $user_id) ?>">
+
+							<input
+								type="hidden"
+								name="id"
+								value="<?= $user_id ?>"
+							>
 
 							<div class="mb-3">
 								<label for="username" class="form-label"><?= e('username') ?></label>
@@ -280,7 +311,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 									<?= e('save_changes') ?>
 								</button>
 
-								<a href="manage_users.php" class="btn btn-outline-secondary">
+								<a
+									href="<?= user_management_url_html('dashboard') ?>"
+									class="btn btn-outline-secondary"
+								>
 									<?= e('cancel') ?>
 								</a>
 							</div>
@@ -292,6 +326,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	</div>
 
 	<?php render_vendor_scripts(false, false); ?>
-	<script src="assets/js/password_toggle.js"></script>
+	<script src="<?= app_url_html('assets/js/password_toggle.js') ?>"></script>
 </body>
 </html>

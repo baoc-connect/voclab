@@ -53,6 +53,7 @@ The web browser provides the browsing and editing interface. PHP implements the 
 | Directory | Contents |
 |---|---|
 | Application root | PHP pages providing access to the various VocLab features. |
+| `.htaccess` | Apache URL rewriting rules. |
 | `app/` | Application logic, authentication, data management, import, validation and export. |
 | `assets/css/` | VocLab-specific CSS stylesheets. |
 | `assets/img/` | Images, logos and graphical resources. |
@@ -61,7 +62,7 @@ The web browser provides the browsing and editing interface. PHP implements the 
 | `config/` | Installation configuration. |
 | `docs/` | Application manuals and sample vocabularies. |
 | `lang/` | User interface translations. |
-| `sql/` | Initial database schema. |
+| `sql/` | Initial database schema and database upgrade scripts. |
 
 ### 2.3. Third-party libraries
 
@@ -84,7 +85,7 @@ Preserve the libraries and their license notices when copying the application fi
 
 The following configuration is recommended for a new installation:
 
-- **Apache HTTP Server 2.4**, with PHP support and `mod_authz_core` enabled. The directory configuration must allow the rules defined in the `.htaccess` files distributed with VocLab to be applied.
+- **Apache HTTP Server 2.4**, with PHP support and the `mod_authz_core` and `mod_rewrite` modules enabled. The directory configuration must allow the URL rewriting and access protection rules defined in the `.htaccess` files distributed with VocLab to be applied.
 - **PHP 8.4**, with session support and the `pdo_mysql` extension.
 - **MySQL 8.4 LTS**.
 - **HTTPS**, with a valid TLS certificate.
@@ -254,6 +255,61 @@ Before making the installation publicly accessible, verify that direct web acces
 
 Store MySQL dumps, configuration backups and temporary files containing application data outside the public web directory.
 
+### 4.8. URL configuration
+
+VocLab uses clean URLs through the Apache `mod_rewrite` module. The rewriting rules are defined in the `.htaccess` file located in the application root directory.
+
+On Debian or Ubuntu installations, check whether the module is enabled:
+
+```bash
+sudo apache2ctl -M | grep rewrite_module
+```
+
+If the module is not enabled, run:
+
+```bash
+sudo a2enmod rewrite
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+```
+
+The Apache configuration for the installation directory must allow the URL rewriting and access protection directives used in the `.htaccess` files. This can be achieved using `AllowOverride FileInfo AuthConfig` or an equivalent configuration.
+
+Ensure that the `.htaccess` file in the VocLab root directory has been copied, together with the `.htaccess` files located in internal directories.
+
+URLs are generated according to the application installation path, allowing VocLab to be deployed either in the root directory of a website or in a subdirectory.
+
+The main URL patterns are listed below:
+
+| URL | Function |
+|---|---|
+| `/` | Home page. |
+| `/voc/` | Vocabulary catalogue. |
+| `/voc/{alias}` | Vocabulary browsing. |
+| `/voc/{alias}/{code}` | Vocabulary resource browsing. |
+| `/admin/voc` | Vocabulary management. |
+| `/admin/voc/new` | Vocabulary creation. |
+| `/admin/voc/{alias}/edit` | Vocabulary editing. |
+| `/admin/voc/{alias}/permissions` | Permissions and collaborator management. |
+| `/admin/voc/{alias}/delete` | Vocabulary deletion. |
+| `/export/{alias}/{format}` | Vocabulary export. |
+| `/admin/users` | User management. |
+| `/admin/users/new` | User creation. |
+| `/admin/users/{id}/edit` | User editing. |
+| `/admin/users/{id}/delete` | User deletion. |
+| `/admin/setup` | Initial administrator configuration. |
+| `/login` | Sign in. |
+| `/logout` | Sign out. |
+| `/forgot-password` | Password recovery request. |
+| `/reset-password?token=...` | Password reset. |
+| `/language` | Interface language change. |
+
+These URL patterns are relative to the VocLab installation root.
+
+Access to management operations is subject to authentication and user permissions. Deletion operations require POST requests and are protected by CSRF tokens.
+
+Legacy URLs based on PHP files and query parameters remain supported for compatibility with existing links.
+
 ## 5. First run
 
 ### 5.1. Initial administrator configuration
@@ -358,41 +414,77 @@ Account deletion is permanent.
 
 The home page displays the vocabularies accessible to the user.
 
-Administrators can manage all registered vocabularies. The vocabulary list provides access to browsing, editing, validation, export and deletion operations.
+Administrators have two separate listings for managing public and private vocabularies. Both display the ID, alias, title, description, creator, available languages, creation date and available operations.
+
+The listings support searching by alias, title, description or creator and sorting by any data column. These features facilitate the management of installations containing large numbers of vocabularies and users.
+
+Regular users have a public vocabulary listing and a separate listing containing vocabularies they own or have been assigned as collaborators.
+
+The [VocLab User Guide](user-guide.en.md) describes how to use the listings and the available operations.
 
 ### 7.2. Creating vocabularies
 
-To create a vocabulary, select **New vocabulary**, enter its metadata, attach the source file, select the visibility setting and save.
+To create a vocabulary, select **New vocabulary**, enter its metadata, optionally attach a source file, select the visibility setting and save.
 
-VocLab processes the content and performs the corresponding validation checks.
+VocLab processes the content and performs the corresponding validation checks. If no source file is provided, VocLab creates a vocabulary containing only a concept scheme.
 
 | Field | Description |
 |---|---|
+| Alias | Mandatory and unique identifier within the installation. Supports up to 64 ASCII characters: letters, numbers, hyphens and underscores. |
 | Title | Name of the vocabulary. |
 | Description | Information about its content and purpose. |
 | Base URI | Identifier used as the base for resource URIs. |
-| Prefix | Optional abbreviation for the vocabulary. |
+| Prefix | Required vocabulary abbreviation, without the trailing colon. |
 | Available languages | Languages used in the vocabulary content. |
-| Source file | Tabular or RDF file containing the data to be imported. |
+| Source file | Optional tabular or RDF file containing the data to be imported. |
 | Visibility | Indicates whether the vocabulary can be publicly accessed once it is valid. |
+
+Aliases are stored in lowercase, and their uniqueness is enforced by a database constraint. They are used to generate vocabulary browsing, management and export URLs. They are not part of the RDF identifiers of vocabulary resources.
+
+Changing a vocabulary alias changes the URLs of the vocabulary and all its resources. Links based on the previous alias are not automatically redirected. It is therefore recommended to preserve the aliases of vocabularies whose links have been published or shared.
 
 ### 7.3. Import and storage
 
 VocLab supports tabular sources in CSV and TSV formats, as well as RDF vocabularies in Turtle (`.ttl`), N-Triples (`.nt`) and RDF/XML (`.rdf`, `.xml` or `.rdfxml`).
 
-The tabular model uses sixteen columns to describe concepts, collections, concept schemes and mappings to other vocabularies.
+The tabular model retains its sixteen original columns and accepts an optional final column named `otherProperties`. Existing sixteen-column files remain compatible.
 
 The importer converts resources and recognized SKOS properties into the internal VocLab tabular format, which provides the basis for editing, validation and export.
 
-RDF properties not supported by the model may be discarded during import. Such occurrences are recorded in the corresponding import report.
+Additional properties and RDF classes on selected SKOS resources, together with connected blank-node structures, are preserved in `otherProperties`. Resource selection and conversion can still produce warnings; review the import report.
 
-MySQL stores the vocabulary metadata and tabular content. For RDF imports, it also stores the filename, format and content of the original source, together with a JSON report.
+MySQL stores vocabulary metadata, the filename and the tabular content used for editing. RDF sources are converted to VocLab’s internal CSV format. A JSON import report preserves validation results, statistics and warnings.
+
+Converted tabular content does not replace a copy of the original RDF document. Archive the original separately when it needs to be retained.
 
 The report contains the validation results, statistics and warnings. It can be reopened from the vocabulary view and downloaded as a TXT file.
 
 VocLab retains the report of the most recent RDF import. Changes made through the table editor preserve this report.
 
 When the source file is replaced with another RDF file, the report of the new import is stored. When the source file is replaced with a tabular file, the previous RDF import report is removed.
+
+#### Configuration and namespaces
+
+The `voclab_vocabularies` table includes the nullable JSON field `settings`. It stores extensible per-vocabulary configuration without requiring a new database column for each additional option.
+
+Currently, it contains additional namespace definitions. For example:
+
+```json
+{
+  "namespaces": {
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "schema": "https://schema.org/"
+  }
+}
+```
+
+`NULL` means no custom configuration. The vocabulary’s own prefix and base URI remain in their separate fields and are required.
+
+The standard namespaces `rdf`, `rdfs`, `skos`, `owl` and `xsd` are predefined by the application and need not be stored in `settings`. Owners and administrators manage additional prefixes through vocabulary editing.
+
+RDF import merges namespaces before generating CSV. If an imported prefix conflicts with an existing definition, the existing definition is preserved and an alias is assigned to the imported namespace. The resulting settings are saved with the content.
+
+The optional `otherProperties` column belongs to the tabular content, not to `settings`. Its syntax, editing and display are described in the [user guide](user-guide.en.md#additional-rdf-properties-otherproperties).
 
 ### 7.4. Editing vocabularies
 
@@ -406,6 +498,10 @@ There are two main operations:
 When changes are saved, VocLab validates the content again.
 
 The [VocLab User Guide](user-guide.en.md) describes how to use the table editor.
+
+Authorized users can also edit resources from their browsing records. This workflow validates the resulting vocabulary before saving and rejects changes if errors remain. Changes affecting multiple rows are stored in a single transaction, and VocLab checks that the vocabulary has not changed since the form was opened.
+
+This feature adds `vocabulary_resource_editor.php` at the application root, `app/vocabulary_resource_editor.php`, and the scripts `assets/js/vocabulary_resource_editor.js` and `assets/js/vocabulary_resource_picker.js`. Copy them together with the other modified files when updating an installation. This feature requires no additional database schema changes.
 
 ### 7.5. Validation
 
@@ -632,15 +728,43 @@ The `sql/schema.sql` file is used to initialize new installations.
 
 When updating an existing installation containing data, apply the database schema changes corresponding to the version being deployed.
 
-For installations created before persistent RDF import reports were introduced, check whether the `voclab_vocabularies` table contains the following fields:
+**Upgrading from version 1.0.0 to version 1.1.0**
 
-- `original_format`
-- `original_content`
-- `import_report`
+Version 1.1.0 introduces the mandatory unique `alias` field and the nullable JSON `settings` field in the `voclab_vocabularies` table.
+
+To upgrade an existing installation, execute the `sql/upgrade_1.0.0_to_1.1.0.sql` script against the VocLab database.
+
+The script performs the following operations:
+
+- Adds the `alias` field to the vocabulary table.
+- Automatically assigns an alias to each existing vocabulary based on its ID (`voc1`, `voc2`, etc.).
+- Enforces the mandatory and unique nature of the field.
+- Adds `settings JSON NULL` for additional per-vocabulary configuration.
+
+The upgrade preserves existing vocabulary identifiers, contents, permissions and dates.
+
+Before executing the script, back up the database and temporarily suspend access to the application. The schema upgrade and replacement of the PHP files must be performed as part of the same maintenance process.
+
+Execute the script only once. New installations do not require it because their initial schema already includes both fields.
+
+If the alias changes were already applied during development and only `settings` is missing, inspect the table structure and apply only the outstanding change:
+
+```sql
+ALTER TABLE voclab_vocabularies
+    ADD COLUMN settings JSON NULL AFTER import_report;
+```
+
+This statement applies only to installations where the column does not yet exist.
+
+After completing the upgrade, verify vocabulary browsing, creation and editing. Automatically assigned aliases can be changed through the metadata editing interface.
+
+For installations predating persistent RDF import reports, check that the schema includes `import_report` and apply the corresponding upgrade if necessary. Then import an RDF vocabulary and verify that its report can be viewed and downloaded as TXT.
 
 If any of these fields are missing, apply the corresponding schema update.
 
 Afterwards, import an RDF vocabulary and verify that the report can be reopened and downloaded as a TXT file.
+
+Version 1.1.0 also introduces a clean URL system based on vocabulary aliases. During the upgrade, copy the new `.htaccess` file to the application root directory, enable `mod_rewrite`, and ensure that Apache applies the URL rewriting and internal directory protection rules.
 
 ### 10.5. Updating third-party libraries
 
@@ -687,3 +811,5 @@ If PHP runs through PHP-FPM, also consult the logs of that service.
 - [ ] RDF/XML import has been tested, including reopening and downloading the import report.
 - [ ] Password recovery has been tested using a test account.
 - [ ] The application files and MySQL database have been backed up, and the restoration process has been tested.
+- [ ] Apache has `mod_rewrite` enabled and applies the URL rewriting rules.
+- [ ] Direct access to vocabularies and resources, management operations through clean URLs and browser history navigation have been tested.

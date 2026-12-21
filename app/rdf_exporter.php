@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/vocabulary_utils.php';
+require_once __DIR__ . '/../assets/vendor/hardf/autoload.php';
 
 
 /**
@@ -253,6 +254,18 @@ function add_common_literal_triples(array &$triples, string $uri, array $resourc
 	add_lang_literal_triples($triples, $uri, 'skos:notation', $resource['notation'] ?? []);
 	add_lang_literal_triples($triples, $uri, 'skos:definition', $resource['definition'] ?? []);
 	add_lang_literal_triples($triples, $uri, 'skos:scopeNote', $resource['scopeNote'] ?? []);
+
+    // Preserve additional properties and their blank-node subgraphs.
+    foreach ($resource['otherProperties'] ?? [] as $property) {
+        $triples[$uri]['otherProperties'][] = $property;
+
+        foreach ($property['embedded_triples'] ?? [] as $embedded_triple) {
+            voclab_add_embedded_export_triple(
+                $triples,
+                $embedded_triple
+            );
+        }
+    }
 }
 
 
@@ -358,124 +371,272 @@ function normalize_rdf_language(?string $language): ?string
 
 
 /**
- * Serializes the generated RDF triples as Turtle.
- *
- * Standard RDF, RDFS, SKOS and OWL prefixes are always included. A custom
- * vocabulary prefix is also added when the vocabulary metadata defines one.
+ * Serializes vocabulary statements and additional properties as Turtle.
  */
-function serialize_vocabulary_turtle(array $vocabulary, array $triples): string
+function serialize_vocabulary_turtle(
+    array $vocabulary,
+    array $triples
+): string
 {
-	$lines = [];
+    $lines = [];
+    $namespaces = voclab_export_namespaces($vocabulary);
 
-	$lines[] = '@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .';
-	$lines[] = '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .';
-	$lines[] = '@prefix skos: <http://www.w3.org/2004/02/skos/core#> .';
-	$lines[] = '@prefix owl: <http://www.w3.org/2002/07/owl#> .';
+    foreach ($namespaces as $prefix => $iri) {
+        $lines[] = '@prefix ' . $prefix .
+            ': <' . ttl_escape_uri($iri) . '> .';
+    }
 
-	$custom_prefix = normalize_vocabulary_prefix((string) ($vocabulary['prefix'] ?? ''));
-	$custom_base_uri = normalize_vocabulary_base_uri((string) ($vocabulary['base_uri'] ?? ''));
+    $lines[] = '';
 
-	if ($custom_prefix !== null && $custom_base_uri !== '') {
-		$lines[] = '@prefix ' . $custom_prefix . ': <' . ttl_escape_uri($custom_base_uri) . '> .';
-	}
+    foreach ($triples as $subject_uri => $subject_triples) {
+        $predicate_lines = [];
 
-	$lines[] = '';
+        // Serialize the existing SKOS resource relationships.
+        foreach ($subject_triples['resources'] ?? [] as $property => $objects) {
+            $predicate = $property === 'rdf:type'
+                ? 'a'
+                : voclab_turtle_iri(
+                    expand_rdf_resource($property),
+                    $namespaces
+                );
 
-	foreach ($triples as $subject_uri => $subject_triples) {
-		$predicate_lines = [];
+            foreach (array_keys($objects) as $object_uri) {
+                $predicate_lines[] = [
+                    $predicate,
+                    voclab_turtle_iri(
+                        expand_rdf_resource($object_uri),
+                        $namespaces
+                    )
+                ];
+            }
+        }
 
-		foreach ($subject_triples['resources'] ?? [] as $property => $objects) {
-			foreach (array_keys($objects) as $object_uri) {
-				$predicate_lines[] = [
-					ttl_property($property),
-					ttl_resource($object_uri, $custom_prefix, $custom_base_uri)
-				];
-			}
-		}
+        // Serialize the existing multilingual labels and notes.
+        foreach ($subject_triples['literals'] ?? [] as $property => $languages) {
+            foreach ($languages as $language => $values) {
+                foreach ($values as $value) {
+                    $predicate_lines[] = [
+                        voclab_turtle_iri(
+                            expand_rdf_resource($property),
+                            $namespaces
+                        ),
+                        ttl_literal($value, $language)
+                    ];
+                }
+            }
+        }
 
-		foreach ($subject_triples['literals'] ?? [] as $property => $languages) {
-			foreach ($languages as $language => $values) {
-				foreach ($values as $value) {
-					$predicate_lines[] = [
-						ttl_property($property),
-						ttl_literal($value, $language)
-					];
-				}
-			}
-		}
+        // Serialize additional properties without changing their order.
+        foreach ($subject_triples['otherProperties'] ?? [] as $property) {
+            $predicate = voclab_turtle_iri(
+                $property['predicate'],
+                $namespaces
+            );
 
-		if (empty($predicate_lines)) {
-			continue;
-		}
+            if ($property['object_type'] === 'iri') {
+                $object = voclab_turtle_iri(
+                    $property['value'],
+                    $namespaces
+                );
+            } elseif ($property['object_type'] === 'blank') {
+                $object = $property['value'];
+            } else {
+                $object = '"' .
+                    ttl_escape_literal((string) $property['value']) .
+                    '"';
 
-		$lines[] = ttl_resource($subject_uri, $custom_prefix, $custom_base_uri);
+                $language = (string) ($property['language'] ?? '');
+                $datatype = (string) ($property['datatype'] ?? '');
 
-		$total = count($predicate_lines);
+                if ($language !== '') {
+                    $object .= '@' . $language;
+                } elseif (
+                    $datatype !== '' &&
+                    $datatype !== 'http://www.w3.org/2001/XMLSchema#string'
+                ) {
+                    $object .= '^^' . voclab_turtle_iri(
+                        $datatype,
+                        $namespaces
+                    );
+                }
+            }
 
-		foreach ($predicate_lines as $index => $predicate_line) {
-			$terminator = ($index === $total - 1) ? ' .' : ' ;';
+            $predicate_lines[] = [$predicate, $object];
+        }
 
-			$lines[] = '    ' . $predicate_line[0] . ' ' . $predicate_line[1] . $terminator;
-		}
+        if ($predicate_lines === []) {
+            continue;
+        }
 
-		$lines[] = '';
-	}
+        $lines[] = str_starts_with($subject_uri, '_:')
+            ? $subject_uri
+            : voclab_turtle_iri($subject_uri, $namespaces);
+        $total = count($predicate_lines);
 
-	return implode("\n", $lines);
+        foreach ($predicate_lines as $index => $predicate_line) {
+            $terminator = $index === $total - 1 ? ' .' : ' ;';
+
+            $lines[] = '    ' .
+                $predicate_line[0] . ' ' .
+                $predicate_line[1] .
+                $terminator;
+        }
+
+        $lines[] = '';
+    }
+
+    return implode("\n", $lines);
 }
+
 
 
 /**
- * Serializes the generated RDF triples as RDF/XML.
+ * Serializes vocabulary statements and additional properties as RDF/XML.
  */
-function serialize_vocabulary_rdfxml(array $vocabulary, array $triples): string
+function serialize_vocabulary_rdfxml(
+    array $vocabulary,
+    array $triples
+): string
 {
-	$custom_prefix = normalize_vocabulary_prefix((string) ($vocabulary['prefix'] ?? ''));
-	$custom_base_uri = normalize_vocabulary_base_uri((string) ($vocabulary['base_uri'] ?? ''));
+    $namespaces = voclab_export_namespaces($vocabulary);
 
-	$lines = [];
+    // Prefixes beginning with "xml" are reserved by XML.
+    // Predicate IRIs remain unchanged and can receive generated prefixes.
+    foreach (array_keys($namespaces) as $prefix) {
+        if (strncasecmp($prefix, 'xml', 3) === 0) {
+            unset($namespaces[$prefix]);
+        }
+    }
 
-	$lines[] = '<?xml version="1.0" encoding="UTF-8"?>';
-	$lines[] = '<rdf:RDF';
-	$lines[] = '  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"';
-	$lines[] = '  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"';
-	$lines[] = '  xmlns:skos="http://www.w3.org/2004/02/skos/core#"';
-	$lines[] = '  xmlns:owl="http://www.w3.org/2002/07/owl#"';
+    $body = [];
+    $blank_nodes = [];
 
-	if ($custom_prefix !== null && $custom_base_uri !== '' && preg_match('/^[A-Za-z_][A-Za-z0-9._-]*$/', $custom_prefix)) {
-		$lines[] = '  xmlns:' . $custom_prefix . '="' . xml_escape_attr($custom_base_uri) . '"';
-	}
+    foreach ($triples as $subject_uri => $subject_triples) {
+        if (str_starts_with($subject_uri, '_:')) {
+            if (!isset($blank_nodes[$subject_uri])) {
+                $blank_nodes[$subject_uri] =
+                    'b' . count($blank_nodes);
+            }
 
-	$lines[] = '>';
+            $body[] = '  <rdf:Description rdf:nodeID="' .
+                $blank_nodes[$subject_uri] . '">';
+        } else {
+            $body[] = '  <rdf:Description rdf:about="' .
+                xml_escape_attr($subject_uri) . '">';
+        }
 
-	foreach ($triples as $subject_uri => $subject_triples) {
-		$lines[] = '  <rdf:Description rdf:about="' . xml_escape_attr($subject_uri) . '">';
+        // Existing resource relationships.
+        foreach ($subject_triples['resources'] ?? [] as $property => $objects) {
+            $name = voclab_rdfxml_qname(
+                expand_rdf_resource($property),
+                $namespaces
+            );
 
-		foreach ($subject_triples['resources'] ?? [] as $property => $objects) {
-			foreach (array_keys($objects) as $object_uri) {
-				$lines[] = '    <' . rdfxml_property($property) . ' rdf:resource="' . xml_escape_attr(expand_rdf_resource($object_uri)) . '"/>';
-			}
-		}
+            foreach (array_keys($objects) as $object_uri) {
+                $body[] = '    <' . $name .
+                    ' rdf:resource="' .
+                    xml_escape_attr(expand_rdf_resource($object_uri)) .
+                    '"/>';
+            }
+        }
 
-		foreach ($subject_triples['literals'] ?? [] as $property => $languages) {
-			foreach ($languages as $language => $values) {
-				foreach ($values as $value) {
-					$lang_attr = $language !== '' ? ' xml:lang="' . xml_escape_attr($language) . '"' : '';
-					$xml_property = rdfxml_property($property);
+        // Existing multilingual labels and notes.
+        foreach ($subject_triples['literals'] ?? [] as $property => $languages) {
+            $name = voclab_rdfxml_qname(
+                expand_rdf_resource($property),
+                $namespaces
+            );
 
-					$lines[] = '    <' . $xml_property . $lang_attr . '>' . xml_escape_text($value) . '</' . $xml_property . '>';
-				}
-			}
-		}
+            foreach ($languages as $language => $values) {
+                foreach ($values as $value) {
+                    $attributes = $language !== ''
+                        ? ' xml:lang="' . xml_escape_attr($language) . '"'
+                        : '';
 
-		$lines[] = '  </rdf:Description>';
-	}
+                    $body[] = '    <' . $name . $attributes . '>' .
+                        xml_escape_text($value) .
+                        '</' . $name . '>';
+                }
+            }
+        }
 
-	$lines[] = '</rdf:RDF>';
-	$lines[] = '';
+        // Additional properties retain their original order.
+        foreach ($subject_triples['otherProperties'] ?? [] as $property) {
+            $name = voclab_rdfxml_qname(
+                $property['predicate'],
+                $namespaces
+            );
 
-	return implode("\n", $lines);
+            if ($property['object_type'] === 'iri') {
+                $body[] = '    <' . $name .
+                    ' rdf:resource="' .
+                    xml_escape_attr($property['value']) .
+                    '"/>';
+
+                continue;
+            }
+
+            if ($property['object_type'] === 'blank') {
+                $identifier = (string) $property['value'];
+
+                if (!isset($blank_nodes[$identifier])) {
+                    $blank_nodes[$identifier] = 'b' . count($blank_nodes);
+                }
+
+                $body[] = '    <' . $name .
+                    ' rdf:nodeID="' .
+                    $blank_nodes[$identifier] .
+                    '"/>';
+
+                continue;
+            }
+
+            $language = (string) ($property['language'] ?? '');
+            $datatype = (string) ($property['datatype'] ?? '');
+            $attributes = '';
+
+            if ($language !== '') {
+                $attributes = ' xml:lang="' .
+                    xml_escape_attr($language) . '"';
+            } elseif (
+                $datatype !== '' &&
+                $datatype !== 'http://www.w3.org/2001/XMLSchema#string'
+            ) {
+                $attributes = ' rdf:datatype="' .
+                    xml_escape_attr($datatype) . '"';
+            }
+
+            $body[] = '    <' . $name . $attributes . '>' .
+                xml_escape_text((string) $property['value']) .
+                '</' . $name . '>';
+        }
+
+        $body[] = '  </rdf:Description>';
+    }
+
+    // Build the header after collecting generated namespaces.
+    $lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rdf:RDF'
+    ];
+
+    foreach ($namespaces as $prefix => $namespace) {
+        $lines[] = '  xmlns:' . $prefix . '="' .
+            xml_escape_attr($namespace) . '"';
+    }
+
+    $lines[] = '>';
+
+    foreach ($body as $line) {
+        $lines[] = $line;
+    }
+
+    $lines[] = '</rdf:RDF>';
+    $lines[] = '';
+
+    return implode("\n", $lines);
 }
+
 
 
 /**
@@ -635,12 +796,7 @@ function is_compact_rdf_resource(string $resource): bool
  */
 function expand_rdf_resource(string $resource): string
 {
-	$namespaces = [
-		'rdf' => 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
-		'rdfs' => 'http://www.w3.org/2000/01/rdf-schema#',
-		'skos' => 'http://www.w3.org/2004/02/skos/core#',
-		'owl' => 'http://www.w3.org/2002/07/owl#'
-	];
+    $namespaces = voclab_standard_namespaces();
 
 	if (!is_compact_rdf_resource($resource)) {
 		return $resource;
@@ -671,4 +827,208 @@ function xml_escape_text(string $value): string
 function xml_escape_attr(string $value): string
 {
 	return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+}
+
+
+/**
+ * Builds export namespaces without redefining standard prefixes.
+ *
+ * Conflicting definitions receive an automatically generated prefix.
+ * Expanded RDF IRIs remain unchanged.
+ */
+function voclab_export_namespaces(array $vocabulary): array
+{
+    $namespaces = [
+        'rdf' => 'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
+        'rdfs' => 'http://www.w3.org/2000/01/rdf-schema#',
+        'skos' => 'http://www.w3.org/2004/02/skos/core#',
+        'owl' => 'http://www.w3.org/2002/07/owl#'
+    ];
+
+    $configured = voclab_get_namespaces(
+        voclab_decode_settings($vocabulary['settings'] ?? null)
+    );
+
+    $prefix = normalize_vocabulary_prefix(
+        (string) ($vocabulary['prefix'] ?? '')
+    );
+
+    $base_uri = normalize_vocabulary_base_uri(
+        (string) ($vocabulary['base_uri'] ?? '')
+    );
+
+    if ($prefix !== null && $base_uri !== '') {
+        $configured[$prefix] = $base_uri;
+    }
+
+    $generated_index = 1;
+
+    foreach ($configured as $configured_prefix => $iri) {
+        $export_prefix = $configured_prefix;
+
+        if (
+            isset($namespaces[$export_prefix]) &&
+            $namespaces[$export_prefix] !== $iri
+        ) {
+            do {
+                $export_prefix = 'ns' . $generated_index++;
+            } while (
+                isset($namespaces[$export_prefix]) ||
+                array_key_exists($export_prefix, $configured)
+            );
+        }
+
+        $namespaces[$export_prefix] = $iri;
+    }
+
+    return $namespaces;
+}
+
+
+/**
+ * Serializes an expanded IRI using the longest safe namespace match.
+ */
+function voclab_turtle_iri(string $iri, array $namespaces): string
+{
+    $result = null;
+    $matched_length = -1;
+
+    foreach ($namespaces as $prefix => $namespace) {
+        if (
+            !str_starts_with($iri, $namespace) ||
+            strlen($namespace) <= $matched_length
+        ) {
+            continue;
+        }
+
+        $local_name = substr($iri, strlen($namespace));
+
+        // Use a conservative Turtle local-name syntax.
+        if (
+            $local_name !== '' &&
+            preg_match(
+                '/\A[A-Za-z0-9_][A-Za-z0-9_-]*\z/',
+                $local_name
+            ) !== 1
+        ) {
+            continue;
+        }
+
+        $result = $prefix . ':' . $local_name;
+        $matched_length = strlen($namespace);
+    }
+
+    return $result ?? '<' . ttl_escape_uri($iri) . '>';
+}
+
+
+/**
+ * Converts an expanded predicate IRI into an XML qualified name.
+ *
+ * Creates a namespace declaration when no configured namespace fits.
+ */
+function voclab_rdfxml_qname(
+    string $iri,
+    array &$namespaces
+): string
+{
+    $local_pattern = '/\A[_\p{L}][_\p{L}\p{N}\p{M}.\x{B7}-]*\z/u';
+    $best_match = null;
+    $matched_length = -1;
+
+    foreach ($namespaces as $prefix => $namespace) {
+        if (
+            !str_starts_with($iri, $namespace) ||
+            strlen($namespace) <= $matched_length
+        ) {
+            continue;
+        }
+
+        $local_name = substr($iri, strlen($namespace));
+
+        if (preg_match($local_pattern, $local_name) !== 1) {
+            continue;
+        }
+
+        $best_match = $prefix . ':' . $local_name;
+        $matched_length = strlen($namespace);
+    }
+
+    if ($best_match !== null) {
+        return $best_match;
+    }
+
+    // RDF/XML requires predicates to have an XML-compatible local name.
+    if (
+        preg_match(
+            '/([_\p{L}][_\p{L}\p{N}\p{M}.\x{B7}-]*)\z/u',
+            $iri,
+            $matches
+        ) !== 1
+    ) {
+        throw new RuntimeException(
+            'This predicate cannot be represented in RDF/XML: ' . $iri
+        );
+    }
+
+    $local_name = $matches[1];
+    $namespace = substr($iri, 0, strlen($iri) - strlen($local_name));
+    $index = 1;
+
+    do {
+        $prefix = 'ns' . $index++;
+    } while (array_key_exists($prefix, $namespaces));
+
+    $namespaces[$prefix] = $namespace;
+
+    return $prefix . ':' . $local_name;
+}
+
+/**
+ * Adds a blank-node statement to the export graph.
+ *
+ * Shared statements are stored once, even when reachable from
+ * several resources or additional property entries.
+ */
+function voclab_add_embedded_export_triple(
+    array &$triples,
+    array $triple
+): void
+{
+    $subject = $triple['subject'];
+    $object = $triple['object'];
+
+    if (!str_starts_with($subject, '_:')) {
+        throw new InvalidArgumentException(
+            'Embedded statements must have blank-node subjects.'
+        );
+    }
+
+    $property = [
+        'predicate' => $triple['predicate'],
+        'object_type' => 'iri',
+        'value' => $object,
+        'language' => '',
+        'datatype' => '',
+        'rdf_object' => $object
+    ];
+
+    if (\pietercolpaert\hardf\Util::isLiteral($object)) {
+        $property['object_type'] = 'literal';
+        $property['value'] =
+            \pietercolpaert\hardf\Util::getLiteralValue($object);
+        $property['language'] =
+            \pietercolpaert\hardf\Util::getLiteralLanguage($object);
+        $property['datatype'] =
+            \pietercolpaert\hardf\Util::getLiteralType($object);
+    } elseif (str_starts_with($object, '_:')) {
+        $property['object_type'] = 'blank';
+    }
+
+    $key = json_encode(
+        [$triple['predicate'], $object],
+        JSON_THROW_ON_ERROR
+    );
+
+    $triples[$subject]['otherProperties'][$key] = $property;
 }

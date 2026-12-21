@@ -16,7 +16,7 @@ if (admin_password_is_pending()) {
 }
 
 if (current_user() !== null) {
-	redirect('index.php');
+	redirect(consume_login_return_url());
 }
 
 $error = '';
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$error = t('wrong_login');
 		} else {
 			login_user($user);
-			redirect('index.php');
+			redirect(consume_login_return_url());
 		}
 	}
 }
@@ -74,7 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 							</div>
 						<?php endif; ?>
 
-						<form method="post" action="login.php">
+						<form
+							method="post"
+							action="<?= authentication_url_html('login') ?>"
+						>
 							<?= csrf_field() ?>
 							<div class="mb-3">
 								<label for="login" class="form-label"><?= e('login_identifier') ?></label>
@@ -120,7 +123,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 							</div>
 
 							<div class="text-center mt-3">
-								<a href="forgot_password.php" class="text-decoration-none">
+								<a
+									href="<?= authentication_url_html('forgot_password') ?>"
+									class="text-decoration-none"
+								>
 									<?= e('forgot_password') ?>
 								</a>
 							</div>
@@ -132,6 +138,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	</div>
 
 	<?php render_vendor_scripts(false, false); ?>
-	<script src="assets/js/password_toggle.js"></script>
+	<script src="<?= app_url_html('assets/js/password_toggle.js') ?>"></script>
 </body>
 </html>

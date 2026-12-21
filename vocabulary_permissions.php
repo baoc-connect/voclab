@@ -13,6 +13,7 @@ require_once __DIR__ . '/app/auth.php';
 require_once __DIR__ . '/app/vocabularies.php';
 require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/layout.php';
+require_once __DIR__ . '/app/routing.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
@@ -22,16 +23,29 @@ require_login();
 
 $user = current_user();
 
-$vocabulary_id = (int) ($_GET['id'] ?? 0);
+// Resolve the vocabulary ID from the clean or legacy URL.
+$requested_alias = route_vocabulary_alias();
+
+$vocabulary_id = resolve_vocabulary_id($_GET['id'] ?? null);
 
 if ($vocabulary_id <= 0) {
-	die(t('invalid_vocabulary_id'));
+
+    if ($requested_alias !== null) {
+
+        http_response_code(404);
+        die(t('vocabulary_not_found'));
+    }
+
+    http_response_code(400);
+    die(t('invalid_vocabulary_id'));
 }
 
 $vocabulary = get_vocabulary_basic_by_id($vocabulary_id);
 
 if ($vocabulary === null) {
-	die(t('vocabulary_not_found'));
+
+    http_response_code(404);
+    die(t('vocabulary_not_found'));
 }
 
 // Only administrators and owners can manage permissions.
@@ -46,9 +60,18 @@ $success = false;
 // Process collaborator assignment and removal requests.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-	verify_csrf_token();
+    verify_csrf_token();
 
-	$action = $_POST['action'] ?? '';
+    // Prevent permission changes if the alias identifies another vocabulary.
+    if (
+        $requested_alias !== null
+        && ($_POST['id'] ?? null) !== (string) $vocabulary_id
+    ) {
+        http_response_code(409);
+        die(t('invalid_vocabulary_id'));
+    }
+
+    $action = $_POST['action'] ?? '';
 
 	try {
 
@@ -108,9 +131,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		if (empty($errors)) {
 
 			redirect(
-				'vocabulary_permissions.php?id=' .
-				urlencode((string) $vocabulary_id) .
-				'&success=1'
+				vocabulary_management_url(
+					'permissions',
+					$vocabulary_id,
+					$vocabulary['alias'],
+					['success' => 1]
+				)
 			);
 		}
 
@@ -183,12 +209,18 @@ $available_collaborators = get_available_vocabulary_collaborators(
 
 		<nav class="d-flex flex-wrap gap-2 mb-4">
 
-			<a href="index.php" class="btn btn-primary">
+			<a
+				href="<?= vocabulary_management_url_html('dashboard') ?>"
+				class="btn btn-primary"
+			>
 				<?= e('back_to_dashboard') ?>
 			</a>
 
 			<a
-				href="view_vocabulary.php?id=<?= urlencode((string) $vocabulary_id) ?>"
+				href="<?= vocabulary_browse_url_html(
+					$vocabulary_id,
+					$vocabulary['alias']
+				) ?>"
 				class="btn btn-secondary"
 			>
 				<?= e('back_to_vocabulary') ?>
@@ -362,13 +394,23 @@ $available_collaborators = get_available_vocabulary_collaborators(
 
 											<form
 												method="post"
-												action="vocabulary_permissions.php?id=<?= urlencode((string) $vocabulary_id) ?>"
+												action="<?= vocabulary_management_url_html(
+													'permissions',
+													$vocabulary_id,
+													$vocabulary['alias']
+												) ?>"
 												class="d-inline"
 												data-confirm="<?= e('confirm_remove_collaborator') ?>"
 												onsubmit="return confirm(this.dataset.confirm);"
 											>
 
 												<?= csrf_field() ?>
+
+												<input
+													type="hidden"
+													name="id"
+													value="<?= $vocabulary_id ?>"
+												>
 
 												<input
 													type="hidden"
@@ -435,11 +477,21 @@ $available_collaborators = get_available_vocabulary_collaborators(
 
 					<form
 						method="post"
-						action="vocabulary_permissions.php?id=<?= urlencode((string) $vocabulary_id) ?>"
+						action="<?= vocabulary_management_url_html(
+							'permissions',
+							$vocabulary_id,
+							$vocabulary['alias']
+						) ?>"
 						id="assign-collaborators-form"
 					>
 
 						<?= csrf_field() ?>
+
+						<input
+							type="hidden"
+							name="id"
+							value="<?= $vocabulary_id ?>"
+						>
 
 						<input
 							type="hidden"
@@ -583,8 +635,13 @@ $available_collaborators = get_available_vocabulary_collaborators(
 
 	<?php render_vendor_scripts(false, false); ?>
 
-	<script src="assets/js/vocabulary_permissions.js?v=<?= filemtime(
-		__DIR__ . '/assets/js/vocabulary_permissions.js'
+	<script src="<?= app_url_html(
+		'assets/js/vocabulary_permissions.js',
+		[
+			'v' => filemtime(
+				__DIR__ . '/assets/js/vocabulary_permissions.js'
+			)
+		]
 	) ?>"></script>
 
 </body>

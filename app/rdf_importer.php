@@ -9,6 +9,8 @@
 
 require_once __DIR__ . '/../assets/vendor/hardf/autoload.php';
 require_once __DIR__ . '/vocabulary_parser.php';
+require_once __DIR__ . '/multivalue.php';
+require_once __DIR__ . '/vocabulary_settings.php';
 
 use pietercolpaert\hardf\TriGParser;
 use pietercolpaert\hardf\RdfXmlParser;
@@ -22,8 +24,9 @@ use pietercolpaert\hardf\Util;
  * Supported formats: Turtle, N-Triples and RDF/XML.
  */
 function rdf_import_parse(
-	string $content,
-	string $format
+    string $content,
+    string $format,
+    ?callable $prefix_callback = null
 ): array
 {
 	$formats = [
@@ -53,13 +56,15 @@ function rdf_import_parse(
 
 		$parser = new RdfXmlParser();
 
-		return $parser->parse($content);
+		return $parser->parse($content, null, $prefix_callback);
 	}
 
 	// Initialize a single incremental RDF parser.
-	$parser = new TriGParser([
-		'format' => $formats[$format]
-	]);
+	$parser = new TriGParser(
+		['format' => $formats[$format]],
+		null,
+		$prefix_callback
+	);
 
 	$triples = [];
 	$chunk_size = 16384;
@@ -494,9 +499,6 @@ function rdf_import_normalize_literal_value(
 		$value
 	) ?? '';
 
-	// Replace the internal multiple-value separator.
-	$value = str_replace('|', '｜', $value);
-
 	// Prevent untagged values from being interpreted as
 	// multilingual values by the VocLab parser.
 	if ($language === '') {
@@ -594,7 +596,7 @@ function rdf_import_literal_values(
 	// Remove duplicated values.
 	$values = array_values(array_unique($values));
 
-	return implode('|', $values);
+	return voclab_multivalue_join($values);
 }
 
 
@@ -909,7 +911,7 @@ function rdf_import_mapping_values(
 		$values[$target] = true;
 	}
 
-	return implode('|', array_keys($values));
+	return voclab_multivalue_join(array_keys($values));
 }
 
 
@@ -939,7 +941,7 @@ function rdf_import_relation_codes(
 		$codes[] = $uri_to_code[$uri];
 	}
 
-	return implode('|', array_unique($codes));
+	return voclab_multivalue_join(array_unique($codes));
 }
 
 
@@ -1202,7 +1204,8 @@ function rdf_import_csv_columns(): array
 		'closeMatch',
 		'broadMatch',
 		'narrowMatch',
-		'relatedMatch'
+		'relatedMatch',
+		'otherProperties'
 	];
 }
 
@@ -1852,13 +1855,43 @@ function import_rdf_vocabulary(
 
 	$issues = [];
 
+	// Preserve namespace declarations, including prefix redefinitions.
+	$namespace_declarations = [];
+
 	// Parse the RDF document.
 	try {
 
 		$triples = rdf_import_parse(
 			$content,
-			$format
+			$format,
+			function ($prefix, $iri) use (&$namespace_declarations): void {
+				$namespace_declarations[] = [
+					'prefix' => (string) $prefix,
+					'uri' => (string) $iri
+				];
+			}
 		);
+
+		$result['namespace_declarations'] = $namespace_declarations;
+
+		// Resolve namespace conflicts before generating editable RDF entries.
+		$import_settings = voclab_merge_imported_namespaces(
+			$metadata['settings'] ?? [],
+			$namespace_declarations,
+			(string) ($metadata['prefix'] ?? ''),
+			(string) ($metadata['base_uri'] ?? '')
+		);
+
+		$import_namespaces = voclab_get_namespaces($import_settings);
+
+		$own_prefix = (string) ($metadata['prefix'] ?? '');
+		$own_base_uri = (string) ($metadata['base_uri'] ?? '');
+
+		if ($own_prefix !== '' && $own_base_uri !== '') {
+			$import_namespaces[$own_prefix] = $own_base_uri;
+		}
+
+		$result['settings'] = $import_settings;		
 
 	} catch (Throwable $exception) {
 
@@ -1948,6 +1981,16 @@ function import_rdf_vocabulary(
 		$issues
 	);
 
+	// Preserve additional properties before generating CSV and warnings.
+	rdf_import_attach_other_properties(
+		$rows,
+		$triples,
+		$codes['uri_to_code'],
+		$discarded_properties,
+		$discarded_classes,
+		$import_namespaces
+	);
+
 	// Detect URI changes.
 	$uri_changes = rdf_import_detect_uri_changes(
 		$selected,
@@ -2015,4 +2058,272 @@ function rdf_import_is_deprecated(array $properties): bool
 	}
 
 	return false;
+}
+
+
+/**
+ * Serializes an RDF term using resolved namespace prefixes.
+ *
+ * Literal languages, datatypes and escaped characters are preserved.
+ */
+function rdf_import_other_property_term(
+    string $term,
+    array $namespaces = []
+): string
+{
+    if (Util::isLiteral($term)) {
+        $value = (string) Util::getLiteralValue($term);
+        $language = (string) Util::getLiteralLanguage($term);
+        $datatype = (string) Util::getLiteralType($term);
+
+        $value = strtr($value, [
+            '\\' => '\\\\',
+            '"' => '\\"',
+            "\r" => '\\r',
+            "\n" => '\\n',
+            "\t" => '\\t',
+            "\x08" => '\\b',
+            "\x0C" => '\\f'
+        ]);
+
+        $result = '"' . $value . '"';
+
+        if ($language !== '') {
+            return $result . '@' . $language;
+        }
+
+        if ($datatype !== '' && $datatype !== Util::XSDSTRING) {
+            return $result . '^^' .
+                rdf_import_compact_iri($datatype, $namespaces);
+        }
+
+        return $result;
+    }
+
+    if (Util::isIRI($term)) {
+        return rdf_import_compact_iri($term, $namespaces);
+    }
+
+    return $term;
+}
+
+
+/**
+ * Imports additional properties and classes using resolved prefixes.
+ *
+ * The SKOS type generated by the exporter is not duplicated.
+ * Additional statements retain their relative order.
+ */
+function rdf_import_attach_other_properties(
+    array &$rows,
+    array $triples,
+    array $uri_to_code,
+    array &$discarded_properties,
+    array &$discarded_classes,
+    array $namespaces
+): void
+{
+    $rdf_type = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+    $skos = 'http://www.w3.org/2004/02/skos/core#';
+
+    $generated_types = [
+        'conceptscheme' => $skos . 'ConceptScheme',
+        'concept' => $skos . 'Concept',
+        'collection' => $skos . 'Collection'
+    ];
+
+    $row_indexes = [];
+
+    foreach ($rows as $index => $row) {
+        $row_indexes[$row['code']] = $index;
+    }
+
+    $entries_by_code = [];
+    $preserved_predicates = [];
+    $preserved_classes = [];
+
+	// Index blank-node statements while retaining their original indices.
+	$blank_triples = [];
+	$emitted_blank_triples = [];
+
+	foreach ($triples as $index => $triple) {
+		if (str_starts_with($triple['subject'], '_:')) {
+			$blank_triples[$triple['subject']][$index] = $triple;
+		}
+	}
+
+    foreach ($triples as $triple) {
+        $subject = $triple['subject'];
+        $predicate = $triple['predicate'];
+        $object = $triple['object'];
+
+        if (!isset($uri_to_code[$subject])) {
+            continue;
+        }
+
+        $code = $uri_to_code[$subject];
+
+        if (!array_key_exists($code, $row_indexes)) {
+            continue;
+        }
+
+        $row_index = $row_indexes[$code];
+
+        if ($predicate === $rdf_type) {
+            $row_type = strtolower(
+                (string) $rows[$row_index]['resource_type']
+            );
+
+            $generated_type = $generated_types[$row_type] ?? null;
+
+            if ($object === $generated_type) {
+                continue;
+            }
+
+            if (!Util::isIRI($object)) {
+                continue;
+            }
+
+            $preserved_classes[$object] = true;
+        } else {
+			// Preserve memberList explicitly because flattened memberships
+			// do not retain the original RDF list and its ordering.
+			if (
+				!array_key_exists($predicate, $discarded_properties) &&
+				$predicate !== $skos . 'memberList'
+			) {
+				continue;
+			}
+
+            $preserved_predicates[$predicate] = true;
+        }
+
+		$entry =
+			rdf_import_compact_iri($predicate, $namespaces) . ' ' .
+			rdf_import_other_property_term($object, $namespaces);
+
+		if (str_starts_with($object, '_:')) {
+			$entry .= rdf_import_blank_node_statements(
+				$object,
+				$blank_triples,
+				$namespaces,
+				$emitted_blank_triples
+			);
+		}
+
+		$entries_by_code[$code][] = $entry;
+    }
+
+    foreach ($entries_by_code as $code => $entries) {
+        $rows[$row_indexes[$code]]['otherProperties'] =
+            voclab_multivalue_join($entries);
+    }
+
+    foreach ($preserved_predicates as $predicate => $unused) {
+        unset($discarded_properties[$predicate]);
+    }
+
+    foreach ($preserved_classes as $class => $unused) {
+        unset($discarded_classes[$class]);
+    }
+}
+
+
+/**
+ * Formats an IRI using the longest safe namespace match.
+ *
+ * Complete IRI references are used when no prefix is applicable.
+ */
+function rdf_import_compact_iri(
+    string $iri,
+    array $namespaces
+): string
+{
+    $result = null;
+    $matched_length = -1;
+
+    foreach ($namespaces as $prefix => $namespace) {
+        if (
+            !str_starts_with($iri, $namespace) ||
+            strlen($namespace) <= $matched_length
+        ) {
+            continue;
+        }
+
+        $local_name = substr($iri, strlen($namespace));
+
+        // Use a conservative Turtle local-name syntax.
+        if (
+            $local_name !== '' &&
+            preg_match(
+                '/\A[A-Za-z0-9_][A-Za-z0-9_-]*\z/',
+                $local_name
+            ) !== 1
+        ) {
+            continue;
+        }
+
+        $result = $prefix . ':' . $local_name;
+        $matched_length = strlen($namespace);
+    }
+
+    return $result ?? '<' . $iri . '>';
+}
+
+
+/**
+ * Serializes reachable blank-node statements as an RDF entry suffix.
+ *
+ * Shared statements are emitted once across the vocabulary.
+ * Cycles are preserved without recursive expansion.
+ */
+function rdf_import_blank_node_statements(
+    string $root,
+    array $blank_triples,
+    array $namespaces,
+    array &$emitted
+): string
+{
+    $pending = [$root];
+    $visited = [];
+    $statements = [];
+
+    while ($pending !== []) {
+        $node = array_pop($pending);
+
+        if (isset($visited[$node])) {
+            continue;
+        }
+
+        $visited[$node] = true;
+
+        foreach ($blank_triples[$node] ?? [] as $index => $triple) {
+            $object = $triple['object'];
+
+            if (str_starts_with($object, '_:')) {
+                $pending[] = $object;
+            }
+
+            if (isset($emitted[$index])) {
+                continue;
+            }
+
+            $statements[] =
+                $triple['subject'] . ' ' .
+                rdf_import_compact_iri(
+                    $triple['predicate'],
+                    $namespaces
+                ) . ' ' .
+                rdf_import_other_property_term(
+                    $object,
+                    $namespaces
+                );
+
+            $emitted[$index] = true;
+        }
+    }
+
+    return $statements === []
+        ? ''
+        : ' . ' . implode(' . ', $statements);
 }

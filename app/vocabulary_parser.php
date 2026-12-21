@@ -10,6 +10,9 @@
  */
 
 
+require_once __DIR__ . '/multivalue.php';
+
+
 /**
  * Parses validated vocabulary content into the internal VocLab model.
  *
@@ -17,7 +20,12 @@
  * separates concepts from collections, builds inverse narrower/member
  * relations and identifies hierarchy root concepts.
  */
-function parse_vocabulary_content(string $content, string $format, string $base_uri): array
+function parse_vocabulary_content(
+    string $content,
+    string $format,
+    string $base_uri,
+    array $namespaces = []
+): array
 {
 	$format = strtolower($format);
 	$delimiter = $format === 'tsv' ? "\t" : ',';
@@ -28,6 +36,10 @@ function parse_vocabulary_content(string $content, string $format, string $base_
 	$resources = [];
 	$concepts = [];
 	$collections = [];
+
+	// Collect entries across all resources to share blank-node identifiers.
+	$other_property_entries = [];
+	$other_property_owners = [];
 
 	if ($lines === false || count($lines) === 0) {
 		return empty_vocabulary_model($base_uri);
@@ -45,14 +57,14 @@ function parse_vocabulary_content(string $content, string $format, string $base_
 		return empty_vocabulary_model($base_uri);
 	}
 
-	$raw_header = str_getcsv($non_empty_lines[0], $delimiter, '"', "\\");
+	$raw_header = str_getcsv($non_empty_lines[0], $delimiter, '"', '');
 	$raw_header = array_map('trim', $raw_header);
 
 	$header = normalize_parser_vocabulary_header($raw_header);
 	
 
 	for ($i = 1; $i < count($non_empty_lines); $i++) {
-		$values = str_getcsv($non_empty_lines[$i], $delimiter, '"', "\\");
+		$values = str_getcsv($non_empty_lines[$i], $delimiter, '"', '');
 
 		if (count($values) !== count($header)) {
 			continue;
@@ -93,6 +105,25 @@ function parse_vocabulary_content(string $content, string $format, string $base_
 			'members' => []		
 		];
 
+		// Collect additional properties without parsing each entry separately.
+		$resource['otherProperties'] = [];
+
+		$other_properties_text = trim(
+			$row['otherProperties'] ?? ''
+		);
+
+		if ($other_properties_text !== '') {
+			require_once __DIR__ . '/other_properties.php';
+
+			foreach (
+				voclab_split_other_properties($other_properties_text)
+				as $property_entry
+			) {
+				$other_property_entries[] = $property_entry;
+				$other_property_owners[] = $code;
+			}
+		}
+
 		$resources[$code] = $resource;
 
 		if ($resource_type === 'concept') {
@@ -101,6 +132,19 @@ function parse_vocabulary_content(string $content, string $format, string $base_
 
 		if ($resource_type === 'collection') {
 			$collections[] = $code;
+		}
+	}
+
+	// Parse all entries in one document to preserve blank-node identity.
+	if ($other_property_entries !== []) {
+		$parsed_properties = voclab_parse_other_property_entries(
+			$other_property_entries,
+			$namespaces
+		);
+
+		foreach ($parsed_properties as $index => $property) {
+			$owner_code = $other_property_owners[$index];
+			$resources[$owner_code]['otherProperties'][] = $property;
 		}
 	}
 
@@ -234,24 +278,11 @@ function parse_parser_code_list(string $text): array
 
 
 /**
- * Splits a pipe-separated text field into trimmed non-empty values.
+ * Splits a pipe-separated field, decoding escaped pipes and backslashes.
  */
 function parse_parser_pipe_list(string $text): array
 {
-	$text = trim($text);
-
-	if ($text === '') {
-		return [];
-	}
-
-	$parts = explode('|', $text);
-	$parts = array_map('trim', $parts);
-
-	$parts = array_filter($parts, function ($part) {
-		return $part !== '';
-	});
-
-	return array_values($parts);
+    return voclab_multivalue_split($text);
 }
 
 
@@ -291,7 +322,8 @@ function normalize_parser_vocabulary_header(array $header): array
 		'closematch' => 'closeMatch',
 		'broadmatch' => 'broadMatch',
 		'narrowmatch' => 'narrowMatch',
-		'relatedmatch' => 'relatedMatch'
+		'relatedmatch' => 'relatedMatch',
+		'otherproperties' => 'otherProperties'
 	];
 
 	$normalized = [];

@@ -111,7 +111,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 								</div>
 							<?php endif; ?>
 
-							<form method="post" action="reset_password.php">
+							<form
+								method="post"
+								action="<?= authentication_url_html('reset_password') ?>"
+							>
 								<?= csrf_field() ?>
 
 								<input
@@ -184,7 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 						<?php endif; ?>
 
 						<div class="mt-3 text-center">
-							<a href="login.php">
+							<a href="<?= authentication_url_html('login') ?>">
 								<?= e('back_to_login') ?>
 							</a>
 						</div>
@@ -196,6 +199,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	</div>
 
 	<?php render_vendor_scripts(false, false); ?>
-	<script src="assets/js/password_toggle.js"></script>
+	<script src="<?= app_url_html('assets/js/password_toggle.js') ?>"></script>
 </body>
 </html>

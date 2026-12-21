@@ -27,113 +27,125 @@ require_once __DIR__ . '/mail.php';
  * Does not reveal whether the email address belongs to an account.
  */
 function request_password_reset(
-	string $email,
-	string $subject,
-	string $body_template
-): void {
-	$email = trim($email);
+    string $email,
+    string $subject,
+    string $body_template
+): void
+{
+    $email = trim($email);
 
-	if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-		return;
-	}
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
-	$pdo = get_pdo();
+        return;
+    }
 
-	// Remove expired password reset tokens.
-	$pdo->exec("
-		DELETE FROM voclab_password_resets
-		WHERE expires_at < UTC_TIMESTAMP()
-	");
+    $pdo = get_pdo();
 
-	$stmt = $pdo->prepare("
-		SELECT id, email
-		FROM voclab_users
-		WHERE email = ?
-		AND password_hash <> ''
-		LIMIT 1
-	");
+    // Remove expired password reset tokens.
+    $pdo->exec("
+        DELETE FROM voclab_password_resets
+        WHERE expires_at < UTC_TIMESTAMP()
+    ");
 
-	$stmt->execute([$email]);
-	$user = $stmt->fetch();
+    $stmt = $pdo->prepare("
+        SELECT id, email
+        FROM voclab_users
+        WHERE email = ?
+        AND password_hash <> ''
+        LIMIT 1
+    ");
 
-	if (!$user) {
-		return;
-	}
+    $stmt->execute([$email]);
 
-	$user_id = (int) $user['id'];
+    $user = $stmt->fetch();
 
-	// Prevent repeated requests for the same account within 60 seconds.
-	$stmt = $pdo->prepare("
-		SELECT COUNT(*)
-		FROM voclab_password_resets
-		WHERE user_id = ?
-		AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 60 SECOND)
-	");
+    if (!$user) {
 
-	$stmt->execute([$user_id]);
+        return;
+    }
 
-	if ((int) $stmt->fetchColumn() > 0) {
-		return;
-	}
+    $user_id = (int) $user['id'];
 
-	// Generate a secure 256-bit token.
-	$token = bin2hex(random_bytes(32));
-	$token_hash = hash('sha256', $token);
+    // Prevent repeated requests for the same account within 60 seconds.
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM voclab_password_resets
+        WHERE user_id = ?
+        AND created_at > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 60 SECOND)
+    ");
 
-	// Remove any previous tokens belonging to this user.
-	$stmt = $pdo->prepare("
-		DELETE FROM voclab_password_resets
-		WHERE user_id = ?
-	");
+    $stmt->execute([$user_id]);
 
-	$stmt->execute([$user_id]);
+    if ((int) $stmt->fetchColumn() > 0) {
 
-	// Store the token hash with a 30-minute expiration period.
-	$stmt = $pdo->prepare("
-		INSERT INTO voclab_password_resets
-			(user_id, token_hash, expires_at, created_at)
-		VALUES
-			(
-				?,
-				?,
-				DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 MINUTE),
-				UTC_TIMESTAMP()
-			)
-	");
+        return;
+    }
 
-	$stmt->execute([
-		$user_id,
-		$token_hash
-	]);
+    // Generate a secure 256-bit token.
+    $token = bin2hex(random_bytes(32));
 
-	$config = require __DIR__ . '/../config/config.php';
+    $token_hash = hash('sha256', $token);
 
-	$reset_url = rtrim($config['app_url'], '/') .
-		'/reset_password.php?token=' .
-		rawurlencode($token);
+    // Remove any previous tokens belonging to this user.
+    $stmt = $pdo->prepare("
+        DELETE FROM voclab_password_resets
+        WHERE user_id = ?
+    ");
 
-	$body = sprintf($body_template, $reset_url);
+    $stmt->execute([$user_id]);
 
-	try {
-		send_voclab_email(
-			$user['email'],
-			$subject,
-			$body
-		);
-	} catch (Throwable $e) {
-		// Invalidate the token if the email could not be sent.
-		$stmt = $pdo->prepare("
-			DELETE FROM voclab_password_resets
-			WHERE token_hash = ?
-		");
+    // Store the token hash with a 30-minute expiration period.
+    $stmt = $pdo->prepare("
+        INSERT INTO voclab_password_resets
+            (user_id, token_hash, expires_at, created_at)
+        VALUES
+            (
+                ?,
+                ?,
+                DATE_ADD(UTC_TIMESTAMP(), INTERVAL 30 MINUTE),
+                UTC_TIMESTAMP()
+            )
+    ");
 
-		$stmt->execute([$token_hash]);
+    $stmt->execute([
+        $user_id,
+        $token_hash
+    ]);
 
-		error_log(
-			'VocLab password reset email error: ' .
-			$e->getMessage()
-		);
-	}
+    // Build the absolute password reset URL.
+    $config = require __DIR__ . '/../config/config.php';
+
+    $reset_url = rtrim($config['app_url'], '/')
+        . '/'
+        . authentication_path('reset_password')
+        . '?token='
+        . rawurlencode($token);
+
+    $body = sprintf($body_template, $reset_url);
+
+    try {
+
+        send_voclab_email(
+            $user['email'],
+            $subject,
+            $body
+        );
+
+    } catch (Throwable $e) {
+
+        // Invalidate the token if the email could not be sent.
+        $stmt = $pdo->prepare("
+            DELETE FROM voclab_password_resets
+            WHERE token_hash = ?
+        ");
+
+        $stmt->execute([$token_hash]);
+
+        error_log(
+            'VocLab password reset email error: '
+            . $e->getMessage()
+        );
+    }
 }
 
 

@@ -6,7 +6,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24729365.svg)](https://doi.org/10.5281/zenodo.24729365) [![Online Demo](https://img.shields.io/badge/Online_Demo-VocLab-blue)](https://gicd4.atica.um.es/voclab) [![AI Assisted - Human Led](https://img.shields.io/badge/AI%20Assisted-Human%20Led-00897B)](#responsible-use-of-artificial-intelligence)
 
-**An open-source web application for managing controlled vocabularies.**
+**An  open-source web application for managing controlled vocabularies.**
 
 ## Online demo
 
@@ -28,11 +28,15 @@ The user interface is available in English and Spanish, independently of the lan
 
 - Import vocabularies from CSV, TSV, Turtle, N-Triples and RDF/XML files.
 - Edit vocabulary content through an integrated spreadsheet-like interface.
+- Edit individual resources directly from their browsing records using a modal form.
+- Find internal relationship targets by label, including editable narrower relationships.
 - Manage multilingual preferred, alternative and hidden labels.
 - Document concepts through definitions, scope notes and notations.
 - Organize concepts through hierarchical and associative relationships.
 - Support polyhierarchical structures and nested collections.
 - Establish semantic mappings to external vocabularies using the five SKOS mapping properties.
+- Add RDF properties through the multivalued `otherProperties` column.
+- Configure additional namespaces using prefix/IRI pairs.
 
 ### Validation and consistency
 
@@ -41,6 +45,7 @@ The user interface is available in English and Spanish, independently of the lan
 - Validate linguistic information and language codes.
 - Detect hierarchical cycles and inconsistent semantic relationships.
 - Review and correct validation errors through the integrated editor.
+- Validate resource-record edits before saving, with field-level feedback and simultaneous-edit conflict detection.
 - Generate, store and download RDF import reports, including statistics, warnings and errors.
 
 ### Browsing and visualization
@@ -49,6 +54,7 @@ The user interface is available in English and Spanish, independently of the lan
 - Hierarchical navigation.
 - Collection-based browsing.
 - Detailed resource records.
+- Tabular display of additional RDF properties, with abbreviated IRIs and nested blank-node descriptions.
 - Vocabulary content search.
 - Interactive graph visualization.
 - Vocabulary statistics and structural indicators.
@@ -58,6 +64,7 @@ The user interface is available in English and Spanish, independently of the lan
 
 - Export vocabularies in CSV and tab-separated formats.
 - Export vocabularies as SKOS/RDF using Turtle and RDF/XML.
+- Preserve additional RDF properties and classes, language-tagged and typed literals, and shared blank-node structures.
 - Automatically generate complementary SKOS properties and inverse hierarchical relationships.
 - Establish mappings to other knowledge organization systems.
 - Publish validated vocabularies for public browsing and downloading without authentication.
@@ -80,7 +87,11 @@ The internal data model supports concepts, concept schemes, collections, multili
 
 VocLab bridges tabular data management and Semantic Web technologies, allowing users to work with controlled vocabularies in a familiar environment while producing interoperable RDF datasets.
 
-RDF import converts supported classes and properties into the internal VocLab model. Statements outside the scope of this model may not be preserved. Import reports provide information about these transformations.
+RDF import converts selected SKOS resources into VocLab’s internal model. The optional `otherProperties` column preserves additional properties and classes, language-tagged and typed literals, and connected blank-node structures. Namespace definitions support abbreviated names during editing and display.
+
+Resource selection and SKOS model transformations can still produce omissions or warnings. Import reports allow these operations to be reviewed.
+
+Syntax and editing procedures are described in the [additional RDF properties section of the user guide](docs/user-guide.en.md#additional-rdf-properties-otherproperties).
 
 ## Applications
 

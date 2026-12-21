@@ -10,6 +10,47 @@
  */
 
 return [
+
+    // Resource editor
+    'resource_editor_edit' => 'Editar',
+    'resource_editor_title' => 'Editar elemento',
+    'resource_editor_placeholder' => 'El formulario de edición se incorporará en el siguiente paso.',
+    'resource_editor_cancel' => 'Cancelar',
+    'resource_editor_save' => 'Guardar',
+    'resource_editor_loading' => 'Cargando elemento…',
+    'resource_editor_load_error' => 'No se ha podido cargar el elemento. Cierre la ventana e inténtelo de nuevo.',
+    'resource_editor_access_error' => 'No tiene permiso para editar este vocabulario o su sesión ha finalizado.',
+    'resource_editor_narrower_help' => 'Estos cambios actualizan el campo broader de los conceptos seleccionados.',
+    'resource_editor_multivalue_help' => 'Separe los valores con |. Para escribir una barra literal utilice \\|.',	
+    'resource_editor_saving' => 'Guardando…',
+    'resource_editor_save_error' => 'No se ha podido confirmar el guardado. Sus datos siguen en el formulario. Compruebe la conexión y revise el vocabulario antes de volver a intentarlo.',
+    'resource_editor_conflict' => 'El vocabulario ha cambiado desde que abrió el formulario. Sus datos se conservan aquí, pero debe revisar la versión actual antes de volver a editar.',
+    'resource_editor_request_error' => 'La solicitud de edición no es válida. Cierre el formulario y vuelva a abrirlo.',	
+    'resource_picker_title' => 'Buscar elemento',
+    'resource_picker_destination' => 'Campo de destino',
+    'resource_picker_prompt' => 'Escriba parte de una etiqueta para buscar.',
+    'resource_picker_empty' => 'No se han encontrado elementos.',
+    'resource_picker_count' => 'Mostrando {shown} de {total} resultados.',
+    'resource_picker_close' => 'Volver al formulario',	
+    'resource_editor_field_code' => 'Código',
+    'resource_editor_code_required' => 'El código no puede estar vacío.',
+    'resource_editor_code_used' => 'Otro elemento ya utiliza ese código.',
+    'resource_editor_narrower_concepts_only' => 'Solo los conceptos pueden tener conceptos específicos.',
+    'resource_editor_narrower_self' => 'Un concepto no puede ser específico de sí mismo.',
+    'resource_editor_narrower_target_type' => 'Los elementos específicos deben ser conceptos.',
+    'resource_editor_type_has_children' => 'Quite los conceptos específicos antes de cambiar el tipo de elemento.',
+    'resource_editor_narrower_target_error' => 'No se puede utilizar el código «%s»: no existe o está duplicado.',	
+
+	'namespaces_title' => 'Espacios de nombres',
+	'namespaces_help' => 'Añada prefijos sin los dos puntos y sus URI completas. rdf, rdfs, skos, owl y xsd están disponibles automáticamente. Los cambios se aplican al guardar el vocabulario.',
+	'namespace_prefix' => 'Prefijo',
+	'namespace_uri' => 'URI del espacio de nombres',
+	'namespace_add' => 'Añadir espacio de nombres',
+	'namespace_remove' => 'Eliminar',
+	'namespaces_invalid' => 'Cada espacio de nombres debe tener un prefijo válido y una URI absoluta. El prefijo debe comenzar por una letra y contener solo letras sin acentos, números, guiones o guiones bajos.',
+	'namespaces_duplicate' => 'No puede repetir un prefijo en los espacios de nombres.',
+	'namespaces_prefix_conflict' => 'El prefijo propio del vocabulario no puede asociarse a una URI diferente de su URI base.',
+
 	// General
 	'language_name' => 'Español',
 	'app_name' => 'VocLab',
@@ -35,6 +76,11 @@ return [
 	'format' => 'Formato',
 	'id' => 'ID',
 	'title' => 'Título',
+	'alias' => 'Alias',
+	'alias_help' => 'Identificador único de hasta 64 caracteres: letras, números, guiones y guiones bajos.',
+	'alias_required' => 'El alias es obligatorio.',
+	'alias_invalid' => 'El alias solo puede contener letras, números, guiones y guiones bajos, con un máximo de 64 caracteres.',
+	'alias_exists' => 'El alias indicado ya está siendo utilizado.',	
 	'description' => 'Descripción',
 	'language' => 'Idioma',
 	'languages' => 'Idiomas',
@@ -134,8 +180,8 @@ return [
 	'broader_concepts' => 'Conceptos genéricos',
 	'narrower_concepts' => 'Conceptos específicos',
 	'related_concepts' => 'Conceptos relacionados',
-	'groups_belonging' => 'Grupos a los que pertenece',
-	'group_members' => 'Miembros del grupo',
+	'groups_belonging' => 'Colecciones a las que pertenece',
+	'group_members' => 'Miembros de la colección',
 	'skos_mappings' => 'Correspondencias con otros vocabularios',
 	'exact_match' => 'Equivalencia exacta',
 	'close_match' => 'Equivalencia aproximada',
@@ -251,6 +297,13 @@ return [
 	'prefix_invalid' => 'El prefijo no tiene un formato válido. Debe empezar por una letra y contener solo letras, números, guion o guion bajo.',
 
 	'public_vocabularies' => 'Vocabularios públicos',
+	'private_vocabularies' => 'Vocabularios privados',
+	'no_private_vocabularies' => 'No hay vocabularios privados.',
+	'search_public_vocabularies' => 'Buscar por título o descripción...',
+	'search_managed_vocabularies' => 'Buscar por alias, título o descripción...',
+	'search_admin_vocabularies' => 'Buscar por alias, título, descripción o usuario...',
+	'no_matching_vocabularies' => 'No se han encontrado vocabularios.',
+	'vocabulary_listing_count' => 'Vocabularios mostrados',
 	'no_public_vocabularies' => 'No hay vocabularios públicos disponibles.',
 
 	'show_password' => 'Mostrar contraseña',
@@ -432,8 +485,8 @@ return [
 	'database_error_technical_detail' => 'Detalle técnico',
 	'database_error_retry' => 'Reintentar',
 
-	'subgroups' => 'Subgrupos',
-	'group_concept_members' => 'Conceptos del grupo',
+	'subgroups' => 'Subcolecciones',
+	'group_concept_members' => 'Conceptos de la colección',
 	'no_root_collections' => 'No hay colecciones raíz.',
 	'csv_memberof_must_point_to_collection' => 'memberOf debe apuntar a una colección. El destino indicado no es una colección:',
 	'csv_collection_cycle' => 'Se ha detectado un ciclo en la jerarquía de colecciones:',
@@ -582,5 +635,16 @@ return [
 	'permissions_updated_successfully' => 'Los permisos del vocabulario se han actualizado correctamente.',
 	'error_updating_permissions' => 'Se ha producido un error al actualizar los permisos del vocabulario.',
 
+	'other_properties_validation_error' => 'Línea %d, recurso %s, otherProperties (propiedad %s): %s',
+	'other_properties_unknown_prefix' => 'El prefijo «%s» no está definido en los espacios de nombres del vocabulario.',
+	'other_properties' => 'Otras propiedades',
 
+	'rdf_property' => 'Propiedad',
+	'rdf_value' => 'Valor',
+	'namespaces_standard_reserved' => 'Los prefijos rdf, rdfs, skos, owl y xsd están predefinidos y no pueden asociarse a otra URI.',	
+
+	'prefix_required' => 'Debe indicar el prefijo propio del vocabulario.',
+
+	'rdf_blank_node' => 'Nodo en blanco',
+	'rdf_blank_node_reference' => 'Referencia al nodo',	
 ];

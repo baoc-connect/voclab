@@ -1060,6 +1060,8 @@ a.resource-link.resource-link-with-notation {
 .resource-link-with-notation .resource-notation {
 	justify-self: start;
 	max-width: 100%;
+	white-space: nowrap;
+	overflow-wrap: normal;
 	padding: 3px 4px 1px 6px;
 	border-radius: 0.25rem;
 	background-color: #e2e4e7;
@@ -1071,4 +1073,137 @@ a.resource-link.resource-link-with-notation {
 
 .resource-link-with-notation .resource-notation:empty {
 	visibility: hidden;
+}
+
+/* Keep the toggle, label and count on the same row in Collections. */
+.voclab-left .group-list .tree-node {
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1fr) auto;
+	align-items: start;
+}
+
+.voclab-left .group-list .tree-node > .tree-label {
+	grid-column: 2;
+}
+
+.voclab-left .group-list .tree-node > .tree-count {
+	grid-column: 3;
+}
+
+.voclab-left .group-list .tree-node > ul {
+	grid-column: 1 / -1;
+}
+
+.voclab-left .group-list .tree-label > .resource-link-with-notation {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	column-gap: 0.75rem;
+	align-items: start;
+}
+
+
+/* ============================================================
+   Vocabulary listings
+   ============================================================ */
+
+.vocabulary-listing-search {
+	width: 100%;
+	max-width: 420px;
+}
+
+.vocabulary-listing-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	white-space: nowrap;
+}
+
+.vocabulary-sort-indicator {
+	font-size: 0.7rem;
+	opacity: 0.45;
+}
+
+.vocabulary-listing-table th[aria-sort="ascending"]
+.vocabulary-sort-indicator,
+.vocabulary-listing-table th[aria-sort="descending"]
+.vocabulary-sort-indicator {
+	opacity: 1;
+}
+
+.vocabulary-listing-table td {
+	overflow-wrap: anywhere;
+}
+
+.vocabulary-listing [hidden] {
+	display: none !important;
+}
+
+.vocabulary-listing-count {
+	font-weight: 600;
+}
+
+
+/**
+ * Additional RDF properties.
+ *
+ * Compact predicate column, distinct header and subtle alternating rows.
+ */
+table.voclab-other-properties {
+    table-layout: auto;
+    width: 100%;
+    border: 0;
+}
+
+table.voclab-other-properties > :not(caption) > * > * {
+    border: 0;
+    box-shadow: none;
+    vertical-align: top;
+}
+
+table.voclab-other-properties > thead > tr > th {
+    padding: .65rem .75rem;
+    background: var(--bs-secondary-bg, #e9ecef);
+    color: var(--bs-body-color, #212529);
+    font-weight: 600;
+}
+
+table.voclab-other-properties > tbody > tr > th,
+table.voclab-other-properties > tbody > tr > td {
+    padding: .55rem .75rem;
+}
+
+table.voclab-other-properties > thead > tr > th:first-child,
+table.voclab-other-properties > tbody > tr > th {
+    width: 1%;
+    white-space: nowrap;
+    padding-right: 1.5rem;
+}
+
+table.voclab-other-properties > tbody > tr > th {
+    font-weight: 400;
+}
+
+table.voclab-other-properties > tbody > tr > td {
+    overflow-wrap: anywhere;
+}
+
+table.voclab-other-properties > tbody > tr:nth-child(odd) > * {
+    background: var(--bs-tertiary-bg, #f8f9fa);
+}
+
+table.voclab-other-properties > tbody > tr:nth-child(even) > * {
+    background: var(--bs-body-bg, #fff);
+}
+
+.voclab-rdf-literal {
+    white-space: pre-wrap;
+}
+
+/**
+ * Nested blank-node descriptions in additional RDF properties.
+ */
+.voclab-blank-node {
+    min-width: 0;
+    padding-left: .75rem;
+    border-left: 2px solid var(--bs-border-color, #dee2e6);
 }

@@ -267,7 +267,7 @@ function show_database_error(Throwable $e): void
 							<?php endif; ?>
 
 							<div class="mt-4">
-								<a href="index.php" class="btn btn-primary">
+								<a href="<?= app_url_html() ?>" class="btn btn-primary">
 									<?= htmlspecialchars($text('database_error_retry'), ENT_QUOTES, 'UTF-8') ?>
 								</a>
 							</div>

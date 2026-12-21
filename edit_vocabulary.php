@@ -19,6 +19,8 @@ require_once __DIR__ . '/app/vocabulary_table_editor.php';
 require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/layout.php';
 require_once __DIR__ . '/app/source_importer.php';
+require_once __DIR__ . '/app/other_properties.php';
+require_once __DIR__ . '/app/routing.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
@@ -28,16 +30,29 @@ require_login();
 
 $user = current_user();
 
-$vocabulary_id = (int) ($_GET['id'] ?? 0);
+// Resolve the vocabulary ID from the clean or legacy URL.
+$requested_alias = route_vocabulary_alias();
+
+$vocabulary_id = resolve_vocabulary_id($_GET['id'] ?? null);
 
 if ($vocabulary_id <= 0) {
-	die(t('invalid_vocabulary_id'));
+
+    if ($requested_alias !== null) {
+
+        http_response_code(404);
+        die(t('vocabulary_not_found'));
+    }
+
+    http_response_code(400);
+    die(t('invalid_vocabulary_id'));
 }
 
 $vocabulary = get_vocabulary_basic_by_id($vocabulary_id);
 
 if ($vocabulary === null) {
-	die(t('vocabulary_not_found'));
+
+    http_response_code(404);
+    die(t('vocabulary_not_found'));
 }
 
 // Determine vocabulary editing and management permissions.
@@ -76,25 +91,48 @@ $errors = [];
 $warnings = [];
 
 $form = [
-	'title' => $vocabulary['title'] ?? '',
-	'description' => $vocabulary['description'] ?? '',
-	'base_uri' => $vocabulary['base_uri'] ?? '',
-	'prefix' => $vocabulary['prefix'] ?? '',
-	'available_languages' => $vocabulary['available_languages'] ?? '',
-	'is_public' => (int) ($vocabulary['is_public'] ?? 0)
+    'alias' => $vocabulary['alias'] ?? '',
+    'title' => $vocabulary['title'] ?? '',
+    'description' => $vocabulary['description'] ?? '',
+    'base_uri' => $vocabulary['base_uri'] ?? '',
+    'prefix' => $vocabulary['prefix'] ?? '',
+    'available_languages' => $vocabulary['available_languages'] ?? '',
+    'is_public' => (int) ($vocabulary['is_public'] ?? 0)
 ];
 
+// Preserve all settings, including future configuration keys.
+$settings = voclab_decode_settings($vocabulary['settings'] ?? null);
+$namespace_rows = [];
+
+foreach (voclab_get_additional_namespaces($settings) as $prefix => $uri) {
+    $namespace_rows[] = [
+        'prefix' => $prefix,
+        'uri' => $uri
+    ];
+}
+
 $grid_table = parse_source_content_to_table(
-	$vocabulary['source_content'] ?? '',
-	$vocabulary['source_format'] ?? 'csv'
+    $vocabulary['source_content'] ?? '',
+    $vocabulary['source_format'] ?? 'csv'
 );
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-	verify_csrf_token();
+
+    verify_csrf_token();
+
+    // Prevent updates if the alias now identifies another vocabulary.
+    if (
+        $requested_alias !== null
+        && ($_POST['id'] ?? null) !== (string) $vocabulary_id
+    ) {
+        http_response_code(409);
+        die(t('invalid_vocabulary_id'));
+    }
 
 	// Only owners and administrators can modify vocabulary metadata.
 	if ($can_manage) {
 
+		$form['alias'] = strtolower(trim($_POST['alias'] ?? ''));
 		$form['title'] = trim($_POST['title'] ?? '');
 		$form['description'] = trim($_POST['description'] ?? '');
 		$form['base_uri'] = trim($_POST['base_uri'] ?? '');
@@ -103,7 +141,106 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$form['is_public'] = isset($_POST['is_public']) ? 1 : 0;
 	}
 
+
+	// Only owners and administrators can change namespace definitions.
+	if ($can_manage) {
+		$posted_rows = $_POST['namespaces'] ?? [];
+		$namespace_rows = [];
+		$namespaces = [];
+
+		if (
+			($_POST['namespaces_present'] ?? null) !== '1' ||
+			!is_array($posted_rows)
+		) {
+			$errors[] = t('namespaces_invalid');
+		} else {
+			foreach ($posted_rows as $row) {
+				if (
+					!is_array($row) ||
+					!is_string($row['prefix'] ?? null) ||
+					!is_string($row['uri'] ?? null)
+				) {
+					$errors[] = t('namespaces_invalid');
+					continue;
+				}
+
+				$prefix = trim($row['prefix']);
+				$uri = trim($row['uri']);
+
+				// Keep submitted rows available when redisplaying errors.
+				$namespace_rows[] = [
+					'prefix' => $prefix,
+					'uri' => $uri
+				];
+
+				// Completely empty rows do not define a namespace.
+				if ($prefix === '' && $uri === '') {
+					continue;
+				}
+
+				// Standard definitions are automatic and cannot be redefined.
+				$standard_namespaces = voclab_standard_namespaces();
+
+				if (array_key_exists($prefix, $standard_namespaces)) {
+					if ($uri !== $standard_namespaces[$prefix]) {
+						$errors[] = t('namespaces_standard_reserved');
+					}
+
+					continue;
+				}
+
+				if (
+					!voclab_is_valid_namespace_prefix($prefix) ||
+					!voclab_is_valid_namespace_iri($uri)
+				) {
+					$errors[] = t('namespaces_invalid');
+					continue;
+				}
+
+				if (array_key_exists($prefix, $namespaces)) {
+					$errors[] = t('namespaces_duplicate');
+					continue;
+				}
+
+				// The vocabulary's own prefix must retain its base URI.
+				if (
+					$prefix === $form['prefix'] &&
+					$uri !== $form['base_uri']
+				) {
+					$errors[] = t('namespaces_prefix_conflict');
+					continue;
+				}
+
+				$namespaces[$prefix] = $uri;
+			}
+
+			// Preserve unrelated configuration keys.
+			$settings['namespaces'] = $namespaces;
+		}
+	}	
+
+
 	$available_languages = edit_normalize_languages($form['available_languages']);
+
+	// Validate the alias only when metadata can be modified.
+	if ($can_manage) {
+
+		if ($form['alias'] === '') {
+
+			$errors[] = t('alias_required');
+
+		} elseif (!is_valid_vocabulary_alias($form['alias'])) {
+
+			$errors[] = t('alias_invalid');
+
+		} elseif (vocabulary_alias_exists(
+			$form['alias'],
+			$vocabulary_id
+		)) {
+
+			$errors[] = t('alias_exists');
+		}
+	}
 
 	if ($form['title'] === '') {
 		$errors[] = t('title_required');
@@ -115,8 +252,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$errors[] = t('base_uri_invalid');
 	}
 
-	if ($form['prefix'] === '') {
+	if (empty($form['prefix'])) {
 		$errors[] = t('prefix_required');
+	} elseif (!is_valid_vocabulary_prefix($form['prefix'])) {
+		$errors[] = t('prefix_invalid');
+	} elseif (
+		isset(voclab_standard_namespaces()[$form['prefix']]) &&
+		voclab_standard_namespaces()[$form['prefix']] !== $form['base_uri']
+	) {
+		$errors[] = t('namespaces_standard_reserved');
 	}
 
 	if (count($available_languages) === 0) {
@@ -159,6 +303,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					'description' => $form['description'],
 					'base_uri' => $form['base_uri'],
 					'prefix' => $form['prefix'],
+					'settings' => $settings,
 					'available_languages' => implode(
 						',',
 						$available_languages
@@ -183,6 +328,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 				$original_filename =
 					$source_result['original_filename'];
+
+				// Use the namespace definitions resolved during RDF conversion.
+				if ($source_result['is_rdf']) {
+					$settings = $source_result['settings'] ?? $settings;
+
+					// Keep the form consistent if it needs to be displayed again.
+					$namespace_rows = [];
+
+					foreach (voclab_get_additional_namespaces($settings) as $prefix => $uri) {
+						$namespace_rows[] = [
+							'prefix' => $prefix,
+							'uri' => $uri
+						];
+					}
+				}
 
 				$replace_source_content = true;
 			}
@@ -223,6 +383,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		}
 	}
 
+
 	$validation = [
 		'is_valid' => false,
 		'errors' => [],
@@ -233,12 +394,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$validation = validate_vocabulary_content(
 			$source_content,
 			$source_format,
-			$available_languages
+			$available_languages,
+			[
+				'settings' => $settings,
+				'prefix' => $form['prefix'],
+				'base_uri' => $form['base_uri']
+			]
 		);
 
 		$warnings = $validation['warnings'] ?? [];
 
 		$data = [
+			'alias' => $form['alias'],
 			'title' => $form['title'],
 			'description' => $form['description'],
 			'base_uri' => $form['base_uri'],
@@ -247,6 +414,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			'validation_status' => $validation['is_valid'] ? 'valid' : 'pending',
 			'is_public' => $form['is_public']
 		];
+
+		// Collaborators editing content must preserve vocabulary settings.
+		if ($can_manage) {
+			$data['settings'] = $settings;
+		}
 
 		if ($replace_source_content) {
 			$data['original_filename'] = $original_filename;
@@ -308,13 +480,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				);
 			}
 
-			redirect('index.php');
+			redirect(vocabulary_management_url('dashboard'));
 
 		} catch (Throwable $exception) {
 
-			$errors[] = t('error_updating_vocabulary')
-				. ': '
-				. $exception->getMessage();
+			error_log($exception->getMessage());
+
+			if (is_duplicate_vocabulary_alias($exception)) {
+
+				$errors[] = t('alias_exists');
+
+			} else {
+
+				$errors[] = t('error_updating_vocabulary');
+			}
 		}
 	}
 
@@ -349,12 +528,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		</header>
 
 		<nav class="d-flex flex-wrap gap-2 mb-4">
-			<a href="index.php" class="btn btn-primary">
+			<a
+				href="<?= vocabulary_management_url_html('dashboard') ?>"
+				class="btn btn-primary"
+			>
 				<?= e('back_to_dashboard') ?>
 			</a>
 
 			<a
-				href="view_vocabulary.php?id=<?= urlencode((string) $vocabulary_id) ?>"
+				href="<?= vocabulary_browse_url_html(
+					$vocabulary_id,
+					$vocabulary['alias']
+				) ?>"
 				class="btn btn-secondary"
 			>
 				<?= e('back_to_vocabulary') ?>
@@ -393,11 +578,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 		<form
 			method="post"
-			action="edit_vocabulary.php?id=<?= urlencode((string) $vocabulary_id) ?>"
+			action="<?= vocabulary_management_url_html(
+				'edit',
+				$vocabulary_id,
+				$vocabulary['alias']
+			) ?>"
 			enctype="multipart/form-data"
 			id="vocabulary-edit-form"
 		>
 			<?= csrf_field() ?>
+
+			<input
+				type="hidden"
+				name="id"
+				value="<?= $vocabulary_id ?>"
+			>
 
 			<ul class="nav nav-tabs mb-4" id="edit-vocabulary-tabs" role="tablist">
 
@@ -448,9 +643,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					<div class="card shadow-sm mb-4">
 						<div class="card-body">
 							<div class="row g-3">
-								<div class="col-12 col-lg-8">
-									<label for="title" class="form-label">
-										<?= e('title') ?>
+								<div class="col-12">
+									<label for="alias" class="form-label">
+										<?= e('alias') ?>
+									</label>
+
+									<input
+										type="text"
+										id="alias"
+										name="alias"
+										class="form-control"
+										value="<?= htmlspecialchars($form['alias'], ENT_QUOTES, 'UTF-8') ?>"
+										maxlength="64"
+										pattern="[A-Za-z0-9_\-]+"
+										aria-describedby="alias-help"
+										required
+									>
+
+									<div id="alias-help" class="form-text">
+										<?= e('alias_help') ?>
+									</div>
+								</div>
+
+								<div class="col-12">
+									<label for="title" class="form-label">										<?= e('title') ?>
 									</label>
 
 									<input
@@ -463,7 +679,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 									>
 								</div>
 
-								<div class="col-12 col-lg-4">
+								<div class="col-12">
 									<label for="prefix" class="form-label">
 										<?= e('prefix') ?>
 									</label>
@@ -505,6 +721,109 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 										required
 									>
 								</div>
+
+								<div class="col-12">
+									<fieldset class="border rounded p-3">
+										<legend class="float-none w-auto px-2 fs-6">
+											<?= e('namespaces_title') ?>
+										</legend>
+
+										<p class="form-text mt-0">
+											<?= e('namespaces_help') ?>
+										</p>
+
+										<input type="hidden" name="namespaces_present" value="1">
+
+										<div id="namespace-rows">
+											<?php foreach ($namespace_rows as $index => $namespace_row): ?>
+												<div class="row g-2 align-items-end mb-3 namespace-row">
+													<div class="col-12 col-md-3">
+														<label class="form-label">
+															<?= e('namespace_prefix') ?>
+															<input
+																type="text"
+																class="form-control"
+																name="namespaces[<?= (int) $index ?>][prefix]"
+																value="<?= htmlspecialchars($namespace_row['prefix'], ENT_QUOTES, 'UTF-8') ?>"
+																spellcheck="false"
+															>
+														</label>
+													</div>
+
+													<div class="col-12 col-md-7">
+														<label class="form-label d-block">
+															<?= e('namespace_uri') ?>
+															<input
+																type="text"
+																class="form-control"
+																name="namespaces[<?= (int) $index ?>][uri]"
+																value="<?= htmlspecialchars($namespace_row['uri'], ENT_QUOTES, 'UTF-8') ?>"
+																spellcheck="false"
+															>
+														</label>
+													</div>
+
+													<div class="col-12 col-md-2">
+														<button
+															type="button"
+															class="btn btn-outline-danger mb-2"
+															data-remove-namespace
+														>
+															<?= e('namespace_remove') ?>
+														</button>
+													</div>
+												</div>
+											<?php endforeach; ?>
+										</div>
+
+										<button
+											type="button"
+											id="add-namespace"
+											class="btn btn-outline-secondary"
+										>
+											<?= e('namespace_add') ?>
+										</button>
+
+										<template id="namespace-row-template">
+											<div class="row g-2 align-items-end mb-3 namespace-row">
+												<div class="col-12 col-md-3">
+													<label class="form-label">
+														<?= e('namespace_prefix') ?>
+														<input
+															type="text"
+															class="form-control"
+															data-namespace-field="prefix"
+															spellcheck="false"
+														>
+													</label>
+												</div>
+
+												<div class="col-12 col-md-7">
+													<label class="form-label d-block">
+														<?= e('namespace_uri') ?>
+														<input
+															type="text"
+															class="form-control"
+															data-namespace-field="uri"
+															spellcheck="false"
+														>
+													</label>
+												</div>
+
+												<div class="col-12 col-md-2">
+													<button
+														type="button"
+														class="btn btn-outline-danger mb-2"
+														data-remove-namespace
+													>
+														<?= e('namespace_remove') ?>
+													</button>
+												</div>
+											</div>
+										</template>
+									</fieldset>
+								</div>
+
 
 								<div class="col-12 col-lg-6">
 									<label for="available_languages" class="form-label">
@@ -675,7 +994,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				</button>
 
 				<a
-					href="view_vocabulary.php?id=<?= urlencode((string) $vocabulary_id) ?>"
+					href="<?= vocabulary_browse_url_html(
+						$vocabulary_id,
+						$vocabulary['alias']
+					) ?>"
 					class="btn btn-secondary"
 				>
 					<?= e('cancel') ?>
@@ -819,6 +1141,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 	<?php render_vendor_scripts(true, false); ?>
-	<script src="assets/js/vocabulary_grid_editor.js?v=<?= filemtime(__DIR__ . '/assets/js/vocabulary_grid_editor.js') ?>"></script>
+
+	<script src="<?= app_url_html(
+		'assets/js/vocabulary_settings.js',
+		['v' => filemtime(__DIR__ . '/assets/js/vocabulary_settings.js')]
+	) ?>"></script>
+
+	<script src="<?= app_url_html(
+		'assets/js/multivalue.js',
+		['v' => filemtime(__DIR__ . '/assets/js/multivalue.js')]
+	) ?>"></script>	
+
+	<script src="<?= app_url_html(
+		'assets/js/other_properties.js',
+		['v' => filemtime(__DIR__ . '/assets/js/other_properties.js')]
+	) ?>"></script>
+
+	<script src="<?= app_url_html(
+		'assets/js/vocabulary_grid_editor.js',
+		[
+			'v' => filemtime(
+				__DIR__ . '/assets/js/vocabulary_grid_editor.js'
+			)
+		]
+	) ?>"></script>
 </body>
 </html>

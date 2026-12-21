@@ -28,11 +28,15 @@ La interfaz de usuario está disponible en español e inglés, independientement
 
 - Importación de vocabularios desde archivos CSV, TSV, Turtle, N-Triples y RDF/XML.
 - Edición del contenido de los vocabularios mediante una interfaz tabular integrada, similar a una hoja de cálculo.
+- Edición individual de recursos desde sus fichas de consulta mediante un formulario modal.
+- Búsqueda por etiquetas para establecer relaciones internas, incluida la edición de conceptos específicos.
 - Gestión multilingüe de etiquetas preferentes, alternativas y ocultas.
 - Documentación de conceptos mediante definiciones, notas de alcance y notaciones.
 - Organización de conceptos mediante relaciones jerárquicas y asociativas.
 - Soporte de estructuras polijerárquicas y colecciones anidadas.
 - Establecimiento de correspondencias semánticas con vocabularios externos mediante las cinco propiedades de correspondencia de SKOS.
+- Incorporación de propiedades RDF adicionales mediante la columna multivaluada `otherProperties`.
+- Configuración de espacios de nombres adicionales mediante pares de prefijo y URI.
 
 ### Validación y consistencia
 
@@ -41,6 +45,7 @@ La interfaz de usuario está disponible en español e inglés, independientement
 - Validación de la información lingüística y los códigos de idioma.
 - Detección de ciclos jerárquicos y relaciones semánticas inconsistentes.
 - Revisión y corrección de errores de validación mediante el editor integrado.
+- Validación de los cambios realizados desde las fichas antes de guardarlos, con errores junto a cada campo y detección de conflictos entre ediciones simultáneas.
 - Generación, almacenamiento y descarga de informes de importación RDF, con estadísticas, advertencias y errores.
 
 ### Consulta y visualización
@@ -49,6 +54,7 @@ La interfaz de usuario está disponible en español e inglés, independientement
 - Navegación jerárquica.
 - Consulta mediante colecciones.
 - Fichas detalladas de los recursos.
+- Presentación tabular de propiedades RDF adicionales, con URI abreviadas y descripciones anidadas de nodos en blanco.
 - Búsqueda en el contenido de los vocabularios.
 - Visualización interactiva mediante grafos.
 - Estadísticas e indicadores estructurales de los vocabularios.
@@ -58,6 +64,7 @@ La interfaz de usuario está disponible en español e inglés, independientement
 
 - Exportación de vocabularios en formatos tabulares separados por comas y tabuladores.
 - Exportación de vocabularios como SKOS/RDF mediante Turtle y RDF/XML.
+- Conservación de propiedades y clases RDF adicionales, literales con idioma o tipo de dato y estructuras de nodos en blanco compartidos.
 - Generación automática de propiedades SKOS complementarias y relaciones jerárquicas inversas.
 - Establecimiento de correspondencias con otros sistemas de organización del conocimiento.
 - Publicación de vocabularios validados para su consulta y descarga pública sin necesidad de identificación.
@@ -80,7 +87,11 @@ El modelo de datos interno permite representar conceptos, esquemas de conceptos,
 
 VocLab establece un puente entre la gestión de datos tabulares y las tecnologías de la Web Semántica, permitiendo trabajar con vocabularios controlados en un entorno familiar y generar conjuntos de datos RDF interoperables.
 
-La importación RDF transforma las clases y propiedades compatibles al modelo interno de VocLab. Las declaraciones que quedan fuera del ámbito de este modelo pueden no conservarse. Los informes de importación proporcionan información sobre estas transformaciones.
+La importación RDF convierte los recursos SKOS seleccionados al modelo interno de VocLab. La columna opcional `otherProperties` conserva propiedades y clases adicionales, literales con idioma o tipo de dato y estructuras conectadas de nodos en blanco. Los espacios de nombres permiten utilizar formas abreviadas en la edición y visualización.
+
+La selección de recursos y las transformaciones del modelo SKOS pueden producir omisiones o advertencias. Los informes de importación permiten revisar estas operaciones.
+
+La sintaxis y los procedimientos de edición se describen en el [apartado de propiedades RDF adicionales del manual de usuario](docs/user-guide.es.md#otras-propiedades-rdf-otherproperties).
 
 ## Ámbitos de aplicación
 

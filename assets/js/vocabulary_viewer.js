@@ -15,7 +15,19 @@
 	let currentView = 'az';
 	let currentLanguage = data.display_language || data.available_languages[0];
 	const ALL_LANGUAGES = '__all__';
-	let selectedCode = data.concepts.length > 0 ? data.concepts[0] : null;
+	const routing = data.routing;
+
+	const defaultCode =
+		data.concepts[0]
+		?? data.collections[0]
+		?? Object.keys(data.resources)[0]
+		?? null;
+
+	const initialCode =
+		routing.initial_code
+		?? (defaultCode === null ? null : String(defaultCode));
+
+	let selectedCode = initialCode;
 	let expandedHierarchyNodes = {};
 	let expandedGroupNodes = {};
 
@@ -77,9 +89,18 @@
 
 	/**
 	 * Returns a resource object by its local code.
-	 */	
+	 */
 	function getResource(code) {
-		return data.resources[code] || null;
+
+		if (
+			code === null
+			|| code === undefined
+			|| !Object.prototype.hasOwnProperty.call(data.resources, code)
+		) {
+			return null;
+		}
+
+		return data.resources[code];
 	}
 
 
@@ -200,22 +221,83 @@
 
 
 	/**
+	 * Encodes a resource code as a safe URL path segment.
+	 */
+	function encodeResourceCode(code) {
+
+		code = String(code);
+
+		// Keep simple resource codes readable.
+		if (
+			code !== ''
+			&& code !== '.'
+			&& code !== '..'
+			&& !/[^A-Za-z0-9._-]/.test(code)
+		) {
+			return code;
+		}
+
+		// Encode special resource codes using Base64URL.
+		const bytes = new TextEncoder().encode(code);
+
+		const binary = Array.from(
+			bytes,
+			byte => String.fromCharCode(byte)
+		).join('');
+
+		return '~' + btoa(binary)
+			.replace(/\+/g, '-')
+			.replace(/\//g, '_')
+			.replace(/=+$/, '');
+	}
+
+
+	/**
+	 * Builds the URL of a vocabulary resource.
+	 */
+	function buildResourceUrl(code) {
+
+		if (routing.clean_urls) {
+
+			return routing.vocabulary_url
+				+ '/'
+				+ encodeResourceCode(code);
+		}
+
+		// Preserve legacy URLs until URL rewriting is enabled.
+		const url = new URL(
+			routing.legacy_url,
+			window.location.origin
+		);
+
+		url.searchParams.set('code', String(code));
+
+		return url.pathname + url.search;
+	}
+
+
+	/**
 	 * Builds an internal link with an optional notation column.
 	 */
 	function resourceLink(code, showNotation = false) {
+
 		const label = escapeHtml(getBestLabel(code));
 		const escapedCode = escapeHtml(code);
+		const url = escapeHtml(buildResourceUrl(code));
 
 		if (!showNotation) {
-			return '<a href="#" class="resource-link" data-code="' + escapedCode + '">' + label + '</a>';
+
+			return '<a href="' + url + '" class="resource-link" data-code="' + escapedCode + '">'
+				+ label
+				+ '</a>';
 		}
 
 		const notation = getPreferredNotation(code) ?? '';
 
-		return '<a href="#" class="resource-link resource-link-with-notation" data-code="' + escapedCode + '">' +
-			'<span class="resource-notation">' + escapeHtml(notation) + '</span>' +
-			'<span class="resource-label">' + label + '</span>' +
-			'</a>';
+		return '<a href="' + url + '" class="resource-link resource-link-with-notation" data-code="' + escapedCode + '">'
+			+ '<span class="resource-notation">' + escapeHtml(notation) + '</span>'
+			+ '<span class="resource-label">' + label + '</span>'
+			+ '</a>';
 	}
 
 
@@ -336,14 +418,10 @@
 
 		visited[code] = true;
 
-		const narrower = resource.narrower ? resource.narrower.slice() : [];
+		const narrower = sortResourceCodes(resource.narrower || [], getResourceOrder());
 		const hasChildren = narrower.length > 0;
 		const isExpanded = expandedHierarchyNodes[code] === true;
 		const descendantCount = countDescendantConcepts(code, {});
-
-		narrower.sort(function (a, b) {
-			return getBestLabel(a).localeCompare(getBestLabel(b), currentLanguage);
-		});
 
 		let html = '<li class="tree-node">';
 
@@ -443,48 +521,58 @@
 	}
 
 
+
+	/**
+	 * Returns the top-level collections in the active sort order.
+	 */
 	function getRootCollections() {
-	const childCollections = {};
+		const childCollections = {};
 
-	for (const code of data.collections) {
-		const resource = getResource(code);
+		for (const code of data.collections) {
+			const resource = getResource(code);
 
-		if (!resource || !resource.memberOf) {
-			continue;
-		}
+			if (!resource || !resource.memberOf) {
+				continue;
+			}
 
-		for (const parentCode of resource.memberOf) {
-			const parentResource = getResource(parentCode);
+			for (const parentCode of resource.memberOf) {
+				const parentResource = getResource(parentCode);
 
-			if (parentResource && parentResource.resource_type === 'collection') {
-				childCollections[code] = true;
+				if (parentResource && parentResource.resource_type === 'collection') {
+					childCollections[code] = true;
+				}
 			}
 		}
+
+		const roots = data.collections.filter(function (code) {
+			return childCollections[code] !== true;
+		});
+
+		return sortResourceCodes(roots, getResourceOrder());
 	}
 
-	const roots = data.collections.filter(function (code) {
-		return childCollections[code] !== true;
-	});
+	/**
+	 * Returns the direct subcollections in the active sort order.
+	 */
+	function getCollectionSubgroups(code) {
+		const resource = getResource(code);
 
-	return sortResourceCodes(roots, 'label');
-}
+		if (!resource || !resource.members) {
+			return [];
+		}
 
-function getCollectionSubgroups(code) {
-	const resource = getResource(code);
+		const subgroups = resource.members.filter(function (memberCode) {
+			const memberResource = getResource(memberCode);
 
-	if (!resource || !resource.members) {
-		return [];
+			return memberResource && memberResource.resource_type === 'collection';
+		});
+
+		return sortResourceCodes(subgroups, getResourceOrder());
 	}
 
-	const subgroups = resource.members.filter(function (memberCode) {
-		const memberResource = getResource(memberCode);
-
-		return memberResource && memberResource.resource_type === 'collection';
-	});
-
-	return sortResourceCodes(subgroups, 'label');
-}
-
+	/**
+	 * Returns the direct concept members in the active sort order.
+	 */
 	function getCollectionConceptMembers(code) {
 		const resource = getResource(code);
 
@@ -498,8 +586,11 @@ function getCollectionSubgroups(code) {
 			return memberResource && memberResource.resource_type === 'concept';
 		});
 
-		return sortResourceCodes(concepts, 'label');
+		return sortResourceCodes(concepts, getResourceOrder());
 	}
+	
+
+
 
 	/**
 	 * Returns the root concepts within a collection, based only on its members.
@@ -518,7 +609,8 @@ function getCollectionSubgroups(code) {
 
 
 	/**
-	 * Renders a concept and its narrower concepts within one collection only.
+	 * Renders a member concept and its narrower concepts within the same
+	 * collection, using the active sort order and notation display.
 	 */
 	function renderGroupConceptNode(code, collectionCode, memberSet, visited) {
 		const resource = getResource(code);
@@ -527,8 +619,11 @@ function getCollectionSubgroups(code) {
 			return '';
 		}
 
+		const order = getResourceOrder();
+		const link = resourceLink(code, order === 'notation');
+
 		if (visited[code]) {
-			return '<li>' + resourceLink(code) + ' <em>(cycle)</em></li>';
+			return '<li>' + link + ' <em>(cycle)</em></li>';
 		}
 
 		visited[code] = true;
@@ -537,7 +632,7 @@ function getCollectionSubgroups(code) {
 			(resource.narrower || []).filter(function (childCode) {
 				return memberSet.has(childCode);
 			}),
-			'label'
+			order
 		);
 
 		const hasChildren = narrower.length > 0;
@@ -554,7 +649,7 @@ function getCollectionSubgroups(code) {
 			html += '<span class="tree-spacer"></span>';
 		}
 
-		html += '<span class="tree-label">' + resourceLink(code) + '</span>';
+		html += '<span class="tree-label">' + link + '</span>';
 
 		if (hasChildren && isExpanded) {
 			html += '<ul>';
@@ -579,7 +674,8 @@ function getCollectionSubgroups(code) {
 
 
 	/**
-	 * Renders a collection with its subcollections and member concept hierarchy.
+	 * Renders a collection, its subcollections and its member concept hierarchy,
+	 * showing notations when notation sorting is active.
 	 */
 	function renderGroupNode(code, visited) {
 		const resource = getResource(code);
@@ -588,8 +684,10 @@ function getCollectionSubgroups(code) {
 			return '';
 		}
 
+		const link = resourceLink(code, getResourceOrder() === 'notation');
+
 		if (visited[code]) {
-			return '<li>' + resourceLink(code) + ' <em>(cycle)</em></li>';
+			return '<li>' + link + ' <em>(cycle)</em></li>';
 		}
 
 		visited[code] = true;
@@ -614,7 +712,7 @@ function getCollectionSubgroups(code) {
 			html += '<span class="tree-spacer"></span>';
 		}
 
-		html += '<span class="tree-label">' + resourceLink(code) + '</span>';
+		html += '<span class="tree-label">' + link + '</span>';
 
 		if (descendantCount > 0) {
 			html += ' <span class="tree-count">(' + descendantCount + ')</span>';
@@ -693,56 +791,316 @@ function getCollectionSubgroups(code) {
 
 
 
+    /**
+     * Renders the selected resource and its permitted editing action.
+     */
+    function renderResourceDetail(code) {
+        const resource = getResource(code);
+
+        if (!resource) {
+            rightPanel.innerHTML =
+                '<p>' + escapeHtml(tr('resource_not_found')) + '</p>';
+            return;
+        }
+
+        selectedCode = code;
+
+        const editorModal = document.getElementById(
+            'vocabulary-resource-editor-modal'
+        );
+
+        const canEdit =
+            data.permissions?.can_edit === true && editorModal !== null;
+
+        let html = '';
+
+        html += '<div class="d-flex justify-content-between align-items-start gap-3 mb-2">';
+        html += '<h3 class="mb-0">' + escapeHtml(getBestLabel(code)) + '</h3>';
+
+        if (canEdit) {
+            html += '<button type="button"';
+            html += ' class="btn btn-outline-primary btn-sm flex-shrink-0"';
+            html += ' id="vocabulary-resource-edit-button"';
+            html += ' data-bs-toggle="modal"';
+            html += ' data-bs-target="#vocabulary-resource-editor-modal">';
+            html += escapeHtml(tr('resource_editor_edit'));
+            html += '</button>';
+        }
+
+        html += '</div>';
+
+        html += '<p><strong>' + escapeHtml(tr('type')) + ':</strong> '
+            + escapeHtml(resource.resource_type) + '</p>';
+
+        html += '<p><strong>' + escapeHtml(tr('uri'))
+            + ':</strong><br><span class="uri">'
+            + escapeHtml(resource.uri) + '</span></p>';
+
+        html += renderLabelSection(tr('preferred_labels'), resource.prefLabel);
+        html += renderLabelSection(tr('alternative_labels'), resource.altLabel);
+        html += renderLabelSection(tr('hidden_labels'), resource.hiddenLabel);
+        html += renderLabelSection(tr('notation'), resource.notation);
+        html += renderLabelSection(tr('definition'), resource.definition);
+        html += renderLabelSection(tr('scope_note'), resource.scopeNote);
+
+        if (resource.resource_type === 'collection') {
+            html += renderRelationSection(
+                tr('subgroups'),
+                getCollectionSubgroups(code)
+            );
+
+            html += renderRelationSection(
+                tr('group_concept_members'),
+                getCollectionConceptMembers(code)
+            );
+        } else {
+            html += renderRelationSection(
+                tr('broader_concepts'),
+                resource.broader || []
+            );
+
+            html += renderRelationSection(
+                tr('narrower_concepts'),
+                resource.narrower || []
+            );
+
+            html += renderRelationSection(
+                tr('related_concepts'),
+                resource.related || []
+            );
+        }
+
+        html += renderRelationSection(
+            tr('groups_belonging'),
+            resource.memberOf || []
+        );
+
+        if (resource.resource_type === 'concept') {
+            html += renderMappingSection(resource);
+        }
+
+        html += renderOtherPropertiesSection(resource);
+
+        rightPanel.innerHTML = html;
+        bindResourceLinks(rightPanel);
+
+        if (canEdit) {
+            const editButton = document.getElementById(
+                'vocabulary-resource-edit-button'
+            );
+
+            // Bootstrap provides this button as the modal opening trigger.
+            editButton.dataset.resourceCode = String(code);
+            editButton.dataset.resourceLabel = getBestLabel(code);
+		}
+
+        // Reset the actual scrollable container.
+        const scrollContainer = rightContainer.querySelector('.card-body');
+
+        if (scrollContainer) {
+            scrollContainer.scrollTop = 0;
+        }
+    }
+
+
 	/**
-	 * Renders the detail panel for the currently selected resource.
+	 * Renders an RDF IRI using a configured prefix when available.
+	 *
+	 * The link destination and tooltip retain the complete IRI.
+	 * The longest matching namespace takes precedence.
 	 */
-	function renderResourceDetail(code) {
-		const resource = getResource(code);
+	function renderOtherPropertyIri(value) {
+		const iri = String(value ?? '');
+		const namespaces = VOCABULARY_DATA.namespaces || {};
 
-		if (!resource) {
-			rightPanel.innerHTML = '<p>' + escapeHtml(tr('resource_not_found')) + '</p>';
-			return;
+		let label = iri;
+		let longestMatch = -1;
+
+		for (const [prefix, namespace] of Object.entries(namespaces)) {
+			if (
+				typeof namespace === 'string' &&
+				namespace !== '' &&
+				iri.startsWith(namespace) &&
+				namespace.length > longestMatch
+			) {
+				label = prefix + ':' + iri.slice(namespace.length);
+				longestMatch = namespace.length;
+			}
 		}
 
-		selectedCode = code;
+		const escapedIri = escapeHtml(iri);
+		const escapedLabel = escapeHtml(label);
 
-		let html = '';
-		html += '<h3>' + escapeHtml(getBestLabel(code)) + '</h3>';
-		html += '<p><strong>' + escapeHtml(tr('type')) + ':</strong> ' + escapeHtml(resource.resource_type) + '</p>';
-		html += '<p><strong>' + escapeHtml(tr('uri')) + ':</strong><br><span class="uri">' + escapeHtml(resource.uri) + '</span></p>';
+		const linkable = /^(?:https?|ftps?|mailto|tel|urn|doi|did|tag):/i.test(iri);
+		const containsControls = /[\u0000-\u0020\u007f]/.test(iri);
 
-		html += renderLabelSection(tr('preferred_labels'), resource.prefLabel);
-		html += renderLabelSection(tr('alternative_labels'), resource.altLabel);
-		html += renderLabelSection(tr('hidden_labels'), resource.hiddenLabel);
-		html += renderLabelSection(tr('notation'), resource.notation);
-		html += renderLabelSection(tr('definition'), resource.definition);
-		html += renderLabelSection(tr('scope_note'), resource.scopeNote);
-
-		if (resource.resource_type === 'collection') {
-			html += renderRelationSection(tr('subgroups'), getCollectionSubgroups(code));
-			html += renderRelationSection(tr('group_concept_members'), getCollectionConceptMembers(code));
-		} else {
-			html += renderRelationSection(tr('broader_concepts'), resource.broader || []);
-			html += renderRelationSection(tr('narrower_concepts'), resource.narrower || []);
-			html += renderRelationSection(tr('related_concepts'), resource.related || []);
-			html += renderRelationSection(tr('groups_belonging'), resource.memberOf || []);
+		if (!linkable || containsControls) {
+			return '<span class="uri" title="' + escapedIri + '">' +
+				escapedLabel +
+				'</span>';
 		}
 
-		// Display external SKOS mappings after internal relationships.
-		if (resource.resource_type === 'concept') {
-			html += renderMappingSection(resource);
-		}
-
-		rightPanel.innerHTML = html;
-		bindResourceLinks(rightPanel);
-
-		// Reset the actual scrollable container.
-		const scrollContainer = rightContainer.querySelector('.card-body');
-
-		if (scrollContainer) {
-			scrollContainer.scrollTop = 0;
-		}
+		return '<a class="uri" href="' + escapedIri + '"' +
+			' title="' + escapedIri + '"' +
+			' target="_blank" rel="noopener noreferrer">' +
+			escapedLabel +
+			'</a>';
 	}
+
+
+	/**
+	 * Renders an RDF object, including nested blank-node properties.
+	 */
+	function renderOtherPropertyObject(
+		property,
+		blankNodes = null,
+		ancestors = new Set()
+	) {
+		const value = String(property.value ?? '');
+
+		if (property.object_type === 'iri') {
+			return renderOtherPropertyIri(value);
+		}
+
+		if (property.object_type === 'blank') {
+			return renderOtherPropertyBlankNode(
+				value,
+				blankNodes ?? property.embedded_properties ?? {},
+				ancestors
+			);
+		}
+
+		let html = '<span class="voclab-rdf-literal">' +
+			escapeHtml(value) +
+			'</span>';
+
+		const language = String(property.language ?? '');
+		const datatype = String(property.datatype ?? '');
+
+		if (language !== '') {
+			html += '<small class="text-muted ms-2">@' +
+				escapeHtml(language) +
+				'</small>';
+		}
+
+		const implicitDatatypes = [
+			'http://www.w3.org/2001/XMLSchema#string',
+			'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString'
+		];
+
+		if (
+			datatype !== '' &&
+			!implicitDatatypes.includes(datatype)
+		) {
+			html += '<small class="text-muted ms-2">^^' +
+				renderOtherPropertyIri(datatype) +
+				'</small>';
+		}
+
+		return html;
+	}
+
+
+	/**
+	 * Renders a blank-node description without following cycles indefinitely.
+	 */
+	function renderOtherPropertyBlankNode(identifier, blankNodes, ancestors) {
+		const escapedIdentifier = escapeHtml(identifier);
+
+		if (ancestors.has(identifier)) {
+			return '<span class="text-muted">' +
+				escapeHtml(tr('rdf_blank_node_reference')) +
+				' <code>' + escapedIdentifier + '</code></span>';
+		}
+
+		const properties = blankNodes[identifier] || [];
+
+		if (!Array.isArray(properties) || properties.length === 0) {
+			return '<code>' + escapedIdentifier + '</code>';
+		}
+
+		const nextAncestors = new Set(ancestors);
+		nextAncestors.add(identifier);
+
+		let html = '<div class="voclab-blank-node">';
+
+		html += '<div class="small text-muted mb-2">';
+		html += escapeHtml(tr('rdf_blank_node'));
+		html += ' <code>' + escapedIdentifier + '</code>';
+		html += '</div>';
+
+		html += '<table class="table table-borderless table-sm mb-0 voclab-other-properties"';
+		html += ' aria-label="' + escapeHtml(tr('rdf_blank_node')) + '">';
+		html += '<tbody>';
+
+		for (const property of properties) {
+			html += '<tr>';
+
+			html += '<th scope="row">';
+			html += renderOtherPropertyIri(property.predicate);
+			html += '</th>';
+
+			html += '<td>';
+			html += renderOtherPropertyObject(
+				property,
+				blankNodes,
+				nextAncestors
+			);
+			html += '</td>';
+
+			html += '</tr>';
+		}
+
+		html += '</tbody></table>';
+		html += '</div>';
+
+		return html;
+	}
+
+
+	/**
+	 * Renders additional properties in their original order.
+	 *
+	 * Appearance is defined in the stylesheet.
+	 */
+	function renderOtherPropertiesSection(resource) {
+		const properties = resource.otherProperties;
+
+		if (!Array.isArray(properties) || properties.length === 0) {
+			return '';
+		}
+
+		let html = '<div class="skos-mappings">';
+		html += '<h4>' + escapeHtml(tr('other_properties')) + '</h4>';
+
+		html += '<div class="table-responsive rounded">';
+		html += '<table class="table table-borderless table-sm mb-0 voclab-other-properties">';
+
+		html += '<thead><tr>';
+		html += '<th scope="col">' + escapeHtml(tr('rdf_property')) + '</th>';
+		html += '<th scope="col">' + escapeHtml(tr('rdf_value')) + '</th>';
+		html += '</tr></thead><tbody>';
+
+		for (const property of properties) {
+			html += '<tr>';
+
+			html += '<th scope="row">';
+			html += renderOtherPropertyIri(property.predicate);
+			html += '</th>';
+
+			html += '<td>';
+			html += renderOtherPropertyObject(property);
+			html += '</td>';
+
+			html += '</tr>';
+		}
+
+		html += '</tbody></table>';
+		html += '</div></div>';
+
+		return html;
+	}
+
 
 
 	/**
@@ -896,20 +1254,118 @@ function getCollectionSubgroups(code) {
 	}
 
 
+
+	/**
+	 * Updates the return destination of the interface language selector.
+	 */
+	function updateLanguageReturnUrl() {
+
+		const returnUrl = window.location.pathname
+			+ window.location.search;
+
+		document.querySelectorAll(
+			'.language-selector input[name="return_to"]'
+		).forEach(function (input) {
+
+			input.value = returnUrl;
+		});
+	}
+
+
+	/**
+	 * Selects a resource and updates the browser history.
+	 */
+	function selectResource(code) {
+
+		if (!getResource(code)) {
+			return;
+		}
+
+		code = String(code);
+
+		const url = buildResourceUrl(code);
+
+		const currentUrl = window.location.pathname
+			+ window.location.search
+			+ window.location.hash;
+
+		if (url !== currentUrl) {
+
+			window.history.pushState(
+				{ voclabResourceCode: code },
+				'',
+				url
+			);
+		}
+
+		updateLanguageReturnUrl();
+
+		renderResourceDetail(code);
+		focusRightPanel();
+	}
+
+
+	/**
+	 * Synchronizes resource selection with browser history navigation.
+	 */
+	function bindResourceHistory() {
+
+		window.history.replaceState(
+			{ voclabResourceCode: selectedCode },
+			'',
+			window.location.href
+		);
+
+		window.addEventListener('popstate', function (event) {
+
+			const code = event.state?.voclabResourceCode
+				?? initialCode;
+
+			if (code !== null && getResource(code)) {
+
+				renderResourceDetail(String(code));
+
+			} else {
+
+				selectedCode = null;
+
+				rightPanel.innerHTML =
+					'<p>' + escapeHtml(tr('no_resources')) + '</p>';
+			}
+
+			updateLanguageReturnUrl();
+		});
+	}	
+
+
+
 	/**
 	 * Binds click behavior for internal resource links.
 	 */
 	function bindResourceLinks(container) {
+
 		const links = container.querySelectorAll('.resource-link');
 
 		links.forEach(function (link) {
+
 			link.addEventListener('click', function (event) {
+
+				// Preserve standard browser behavior for modified clicks.
+				if (
+					event.button !== 0
+					|| event.ctrlKey
+					|| event.metaKey
+					|| event.shiftKey
+					|| event.altKey
+				) {
+					return;
+				}
+
 				event.preventDefault();
 
 				const code = this.getAttribute('data-code');
 
-				renderResourceDetail(code);
-				focusRightPanel();
+				selectResource(code);
 			});
 		});
 	}
@@ -1068,21 +1524,26 @@ function getCollectionSubgroups(code) {
 	 * Listens for resource selection events triggered by the graph visualization.
 	 */
 	function bindGraphSelectionEvent() {
-		document.addEventListener('voclab:select-resource', function (event) {
-			const code = event.detail && event.detail.code;
 
-			if (!code) {
+		document.addEventListener('voclab:select-resource', function (event) {
+
+			const code = event.detail?.code;
+
+			if (code === null || code === undefined) {
 				return;
 			}
 
 			if (!getResource(code)) {
-				console.warn('VocLab viewer: resource not found from graph', code);
+
+				console.warn(
+					'VocLab viewer: resource not found from graph',
+					code
+				);
+
 				return;
 			}
 
-			selectedCode = code;
-			renderResourceDetail(code);
-			focusRightPanel();
+			selectResource(code);
 		});
 	}
 
@@ -1130,19 +1591,29 @@ function getCollectionSubgroups(code) {
 
 
 	/**
-	 * Initializes the vocabulary viewer and renders the initial resource.
+	 * Initializes the vocabulary viewer, binds the sort switch
+	 * and renders the initial resource.
 	 */
 	function init() {
+
 		renderLanguageOptions();
 		bindTabs();
 
 		const resourceOrder = document.getElementById('resource_order');
+
 		resourceOrder?.addEventListener('change', function () {
+
 			if (currentView === 'hierarchy') {
+
 				renderHierarchy();
+
+			} else if (currentView === 'groups') {
+
+				renderGroups();
 			}
 
 			if (selectedCode && !rightPanel.querySelector('.search-results')) {
+
 				renderResourceDetail(selectedCode);
 			}
 		});
@@ -1151,14 +1622,197 @@ function getCollectionSubgroups(code) {
 		bindGraphSelectionEvent();
 		renderLeftPanel();
 
-		if (selectedCode) {
+		if (selectedCode !== null) {
+
 			renderResourceDetail(selectedCode);
-		} else if (data.collections.length > 0) {
-			renderResourceDetail(data.collections[0]);
+
 		} else {
-			rightPanel.innerHTML = '<p>' + escapeHtml(tr('no_resources')) + '</p>';
+
+			rightPanel.innerHTML =
+				'<p>' + escapeHtml(tr('no_resources')) + '</p>';
 		}
+
+		bindResourceHistory();
 	}
 
+
+    /**
+     * Applies persisted vocabulary data and refreshes the viewer panels.
+     *
+     * Keeps the active view, language, sort order and expanded branches.
+     */
+    function applySavedResource(event) {
+        const detail = event.detail;
+        const model = detail?.model;
+        const code = String(detail?.resourceCode ?? '');
+        const originalCode = String(detail?.originalCode ?? '');
+
+        if (
+            !model
+            || !model.resources
+            || !Array.isArray(model.concepts)
+            || !Array.isArray(model.collections)
+            || !Array.isArray(model.hierarchy_roots)
+            || !Object.prototype.hasOwnProperty.call(
+                model.resources,
+                code
+            )
+        ) {
+            return;
+        }
+
+        const leftScrollContainer = leftPanel.closest('.card-body');
+        const rightScrollContainer = rightContainer.querySelector(
+            '.card-body'
+        );
+
+        const leftScrollTop = leftScrollContainer?.scrollTop ?? 0;
+        const rightScrollTop = rightScrollContainer?.scrollTop ?? 0;
+
+        // Retain expanded branches when a resource identifier changes.
+        if (originalCode !== '' && originalCode !== code) {
+            if (
+                Object.prototype.hasOwnProperty.call(
+                    expandedHierarchyNodes,
+                    originalCode
+                )
+            ) {
+                expandedHierarchyNodes[code] =
+                    expandedHierarchyNodes[originalCode];
+
+                delete expandedHierarchyNodes[originalCode];
+            }
+
+            const previousCollections = data.collections
+                .map(String)
+                .sort(function (a, b) {
+                    return b.length - a.length;
+                });
+
+            const updatedGroupNodes = {};
+
+            Object.entries(expandedGroupNodes).forEach(
+                function ([key, value]) {
+                    let updatedKey = key;
+
+                    if (key === 'collection:' + originalCode) {
+                        updatedKey = 'collection:' + code;
+                    } else if (key.startsWith('concept:')) {
+                        for (const collectionCode of previousCollections) {
+                            const prefix =
+                                'concept:' + collectionCode + ':';
+
+                            if (!key.startsWith(prefix)) {
+                                continue;
+                            }
+
+                            const conceptCode = key.slice(prefix.length);
+
+                            if (!Object.prototype.hasOwnProperty.call(
+                                data.resources,
+                                conceptCode
+                            )) {
+                                continue;
+                            }
+
+                            const newCollectionCode =
+                                collectionCode === originalCode
+                                    ? code
+                                    : collectionCode;
+
+                            const newConceptCode =
+                                conceptCode === originalCode
+                                    ? code
+                                    : conceptCode;
+
+                            updatedKey =
+                                'concept:' + newCollectionCode
+                                + ':' + newConceptCode;
+
+                            break;
+                        }
+                    }
+
+                    updatedGroupNodes[updatedKey] = value;
+                }
+            );
+
+            expandedGroupNodes = updatedGroupNodes;
+        }
+
+        // Preserve the shared object used by the viewer and reference picker.
+        data.base_uri = model.base_uri;
+        data.resources = model.resources;
+        data.concepts = model.concepts;
+        data.collections = model.collections;
+        data.hierarchy_roots = model.hierarchy_roots;
+        data.namespaces = model.namespaces || {};
+        data.display_language = currentLanguage;
+
+        selectedCode = code;
+        routing.initial_code = code;
+
+        // Replace the current history entry with the persisted identifier.
+        window.history.replaceState(
+            {
+                ...(window.history.state || {}),
+                voclabResourceCode: code
+            },
+            '',
+            buildResourceUrl(code)
+        );
+
+        updateLanguageReturnUrl();
+
+        // Other navigation modes will use the same updated model on opening.
+        renderLeftPanel();
+        renderResourceDetail(code);
+
+        function restorePanelScroll() {
+            if (leftScrollContainer) {
+                leftScrollContainer.scrollTop = leftScrollTop;
+            }
+
+            if (rightScrollContainer) {
+                rightScrollContainer.scrollTop = rightScrollTop;
+            }
+        }
+
+        restorePanelScroll();
+
+        detail.applied = true;
+
+        // Notify views that maintain their own indexes or calculated data.
+        document.dispatchEvent(new CustomEvent(
+            'voclab:vocabulary-updated',
+            {
+                detail: {
+                    resourceCode: code,
+                    originalCode: originalCode
+                }
+            }
+        ));
+
+        const editorModal = document.getElementById(
+            'vocabulary-resource-editor-modal'
+        );
+
+        editorModal?.addEventListener(
+            'hidden.bs.modal',
+            function () {
+                rightContainer.focus({ preventScroll: true });
+
+                requestAnimationFrame(restorePanelScroll);
+            },
+            { once: true }
+        );
+    }
+
+
+    document.addEventListener(
+        'voclab:resource-saved',
+        applySavedResource
+    );
+	
 	init();
 })();

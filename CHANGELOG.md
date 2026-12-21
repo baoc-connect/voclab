@@ -4,6 +4,75 @@ All notable changes to VocLab will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+#### Editing resources while browsing
+
+- Resource editing directly from browsing records through a permission-controlled modal form.
+- Vertical editing of vocabulary fields with translated labels and original CSV column names.
+- Reference picker for `broader`, `narrower`, `related` and `memberOf`, searching multilingual preferred, alternative and hidden labels.
+- Keyboard navigation and duplicate-free reference insertion with multivalue escape preservation.
+- Editable, calculated `narrower` field that updates `broader` values in affected resource rows without adding a CSV column.
+- Whole-vocabulary validation before committing resource edits, with field-level errors and preservation of entered values.
+- Transactional saving of all affected rows and conflict detection for simultaneous vocabulary edits.
+- In-place refresh of resource records, navigation lists, hierarchies, graph indexes and statistics after saving.
+- Internal reference updates when resource codes are changed.
+
+#### Additional RDF properties
+
+- Optional multivalued `otherProperties` column for additional RDF predicates and objects.
+- Support for resource references, language-tagged literals, typed literals and additional RDF classes.
+- Vocabulary-specific namespace management through editable prefix/IRI pairs.
+- Predefined RDF, RDFS, SKOS, OWL and XML Schema namespaces.
+- Preservation of connected blank-node subgraphs, shared references and cycles during Turtle and RDF/XML import and export.
+- Tabular display of additional properties with abbreviated IRIs and nested blank-node descriptions.
+- Explicit preservation of RDF collection lists through `skos:memberList`.
+
+#### User and vocabulary management
+
+- Mandatory and unique vocabulary aliases.
+- Alias validation and case-insensitive uniqueness enforcement.
+- Independent public and private vocabulary listings for administrators.
+- Client-side vocabulary filtering based on the user's access profile.
+- Ascending and descending sorting by data column in vocabulary management listings.
+- Dynamic counters showing matching and total vocabularies.
+
+#### Deployment and maintenance
+
+- Database upgrade script for introducing vocabulary aliases in existing installations.
+- Automatic alias assignment to previously registered vocabularies.
+- Nullable JSON `settings` field for extensible per-vocabulary configuration, including additional namespaces.
+
+### Changed
+
+
+#### Data editing and validation
+
+- Consistent escaping of literal pipes and backslashes in multivalued fields using `\|` and `\\`.
+- Required vocabulary prefix in both creation and editing forms.
+- RDF syntax and namespace validation for additional properties.
+- Saving invalid additional-property content as pending, with browsing and export blocked until corrected.
+- Namespace conflict resolution before generating imported CSV, keeping abbreviated entries consistent with stored settings.
+- Compatibility with existing sixteen-column files; `otherProperties` is an optional final column.
+
+#### User interface
+
+- Simplified public vocabulary catalogue displaying titles, descriptions and available languages.
+- Role-based vocabulary listings adapted to installations with large numbers of vocabularies.
+- Public vocabulary catalogue displayed before owned and shared vocabularies for regular users.
+- Vocabulary titles linked directly to their browsing interface.
+- Bootstrap-based sorting controls with visual indicators of the active column and sorting direction.
+
+#### Documentation
+
+- Documentation of resource editing from browsing records, reference selection, calculated narrower relationships and simultaneous-edit conflicts.
+- Updated English and Spanish user guides.
+- Updated English and Spanish installation and administration manuals.
+- Documentation of the database upgrade procedure.
+- Documentation of additional RDF properties, namespace configuration, storage escapes and blank-node structures.
+
 ## [1.0.0]
 
 Initial public release of VocLab.

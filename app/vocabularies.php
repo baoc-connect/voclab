@@ -9,6 +9,133 @@
  */
 
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/vocabulary_settings.php';
+
+
+/**
+ * Checks whether a vocabulary alias has a valid format.
+ *
+ * Aliases must contain between 1 and 64 ASCII characters:
+ * letters, numbers, hyphens or underscores.
+ */
+function is_valid_vocabulary_alias(string $alias): bool
+{
+	return preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $alias) === 1;
+}
+
+
+/**
+ * Checks whether a vocabulary alias is already in use.
+ *
+ * When editing a vocabulary, its own ID can be excluded
+ * from the uniqueness check.
+ */
+function vocabulary_alias_exists(
+	string $alias,
+	?int $exclude_vocabulary_id = null
+): bool
+{
+	$pdo = get_pdo();
+
+	$sql = "
+		SELECT COUNT(*)
+		FROM voclab_vocabularies
+		WHERE alias = ?
+	";
+
+	$params = [$alias];
+
+	if ($exclude_vocabulary_id !== null) {
+
+		$sql .= " AND id <> ?";
+
+		$params[] = $exclude_vocabulary_id;
+	}
+
+	$stmt = $pdo->prepare($sql);
+
+	$stmt->execute($params);
+
+	return (int) $stmt->fetchColumn() > 0;
+}
+
+
+
+/**
+ * Returns the internal vocabulary ID associated with an alias.
+ *
+ * Returns null when the alias is invalid or does not identify
+ * an existing vocabulary.
+ */
+function get_vocabulary_id_by_alias(string $alias): ?int
+{
+	$alias = strtolower(trim($alias));
+
+	if (!is_valid_vocabulary_alias($alias)) {
+
+		return null;
+	}
+
+	$pdo = get_pdo();
+
+	$stmt = $pdo->prepare("
+		SELECT id
+		FROM voclab_vocabularies
+		WHERE alias = ?
+		LIMIT 1
+	");
+
+	$stmt->execute([$alias]);
+
+	$vocabulary_id = $stmt->fetchColumn();
+
+	return $vocabulary_id === false
+		? null
+		: (int) $vocabulary_id;
+}
+
+
+
+/**
+ * Retrieves the alias of a vocabulary by its internal ID.
+ */
+function get_vocabulary_alias_by_id(int $vocabulary_id): ?string
+{
+    $pdo = get_pdo();
+
+    $stmt = $pdo->prepare("
+        SELECT alias
+        FROM voclab_vocabularies
+        WHERE id = ?
+        LIMIT 1
+    ");
+
+    $stmt->execute([$vocabulary_id]);
+
+    $alias = $stmt->fetchColumn();
+
+    return is_string($alias) && $alias !== ''
+        ? $alias
+        : null;
+}
+
+
+
+
+/**
+ * Checks whether a database exception was caused by
+ * a duplicate vocabulary alias.
+ */
+function is_duplicate_vocabulary_alias(Throwable $exception): bool
+{
+	return $exception instanceof PDOException
+		&& (int) ($exception->errorInfo[1] ?? 0) === 1062
+		&& str_contains(
+			$exception->getMessage(),
+			'uq_voclab_vocabularies_alias'
+		);
+}
+
 
 
 /**
@@ -28,6 +155,7 @@ function get_user_vocabularies(array $user): array
 		SELECT
 			v.id,
 			v.created_by,
+			v.alias,
 			v.title,
 			v.description,
 			v.base_uri,
@@ -70,7 +198,7 @@ function get_user_vocabularies(array $user): array
 	}
 
 	$sql .= "
-		ORDER BY v.created_at DESC
+		ORDER BY v.title ASC, v.id ASC
 	";
 
 	$stmt = $pdo->prepare($sql);
@@ -107,6 +235,7 @@ function get_public_vocabularies_for_user(
 			v.id,
 			v.created_by,
 			v.title,
+			v.alias,
 			v.description,
 			v.base_uri,
 			v.prefix,
@@ -151,7 +280,7 @@ function get_public_vocabularies_for_user(
 	}
 
 	$sql .= "
-		ORDER BY v.title
+		ORDER BY v.title ASC, v.id ASC
 	";
 
 	$stmt = $pdo->prepare($sql);
@@ -173,6 +302,7 @@ function get_vocabulary_basic_by_id(int $vocabulary_id): ?array
 		SELECT
 			id,
 			created_by,
+			alias,
 			title,
 			description,
 			base_uri,
@@ -182,6 +312,7 @@ function get_vocabulary_basic_by_id(int $vocabulary_id): ?array
 			source_format,
 			source_content,
 			import_report,
+			settings,
 			validation_status,
 			is_public,
 			created_at,
@@ -385,6 +516,10 @@ function create_vocabulary(array $data, int $user_id): int
 		$data['import_report'] ?? null
 	);
 
+	$settings_json = voclab_encode_settings(
+		$data['settings'] ?? []
+	);
+
 	// Keep the vocabulary and ownership assignment consistent.
 	$pdo->beginTransaction();
 
@@ -393,6 +528,7 @@ function create_vocabulary(array $data, int $user_id): int
 		$stmt = $pdo->prepare("
 			INSERT INTO voclab_vocabularies (
 				created_by,
+				alias,
 				title,
 				description,
 				base_uri,
@@ -402,26 +538,17 @@ function create_vocabulary(array $data, int $user_id): int
 				source_format,
 				source_content,
 				import_report,
+				settings,
 				validation_status,
 				is_public
 			) VALUES (
-				?,
-				?,
-				?,
-				?,
-				?,
-				?,
-				?,
-				?,
-				?,
-				?,
-				?,
-				?
+				?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 			)
 		");
 
 		$stmt->execute([
 			$user_id,
+			$data['alias'],
 			$data['title'],
 			$data['description'],
 			$data['base_uri'],
@@ -431,6 +558,7 @@ function create_vocabulary(array $data, int $user_id): int
 			$data['source_format'],
 			$data['source_content'],
 			$import_report,
+			$settings_json,
 			$data['validation_status'],
 			$data['is_public']
 		]);
@@ -469,76 +597,78 @@ function create_vocabulary(array $data, int $user_id): int
 /**
  * Updates vocabulary metadata and optionally its source content.
  *
- * The import report is modified only when the import_report key
- * is explicitly provided:
- *
- * - Array: replace the existing report.
- * - Null: clear the existing report.
- * - Missing key: preserve the existing report.
+ * Settings are updated only when explicitly supplied.
+ * The import report is updated only during source replacement
+ * and only when its key is explicitly supplied.
  */
 function update_vocabulary(
-	int $vocabulary_id,
-	array $data,
-	bool $replace_file
+    int $vocabulary_id,
+    array $data,
+    bool $replace_file
 ): void
 {
-	$pdo = get_pdo();
+    $pdo = get_pdo();
 
-	$fields = [
-		'title = ?',
-		'description = ?',
-		'base_uri = ?',
-		'prefix = ?',
-		'available_languages = ?',
-		'validation_status = ?',
-		'is_public = ?'
-	];
+    $fields = [
+        'alias = ?',
+        'title = ?',
+        'description = ?',
+        'base_uri = ?',
+        'prefix = ?',
+        'available_languages = ?',
+        'validation_status = ?',
+        'is_public = ?'
+    ];
 
-	$params = [
-		$data['title'],
-		$data['description'],
-		$data['base_uri'],
-		$data['prefix'],
-		$data['available_languages'],
-		$data['validation_status'],
-		$data['is_public']
-	];
+    $params = [
+        $data['alias'],
+        $data['title'],
+        $data['description'],
+        $data['base_uri'],
+        $data['prefix'],
+        $data['available_languages'],
+        $data['validation_status'],
+        $data['is_public']
+    ];
 
-	// Replace the internal source content when requested.
-	if ($replace_file) {
+    // Append settings after initializing the fields and parameters.
+    if (array_key_exists('settings', $data)) {
+        $fields[] = 'settings = ?';
+        $params[] = voclab_encode_settings($data['settings']);
+    }
 
-		$fields[] = 'original_filename = ?';
-		$fields[] = 'source_format = ?';
-		$fields[] = 'source_content = ?';
+    // Replace the internal source content when requested.
+    if ($replace_file) {
+        $fields[] = 'original_filename = ?';
+        $fields[] = 'source_format = ?';
+        $fields[] = 'source_content = ?';
 
-		$params[] = $data['original_filename'];
-		$params[] = $data['source_format'];
-		$params[] = $data['source_content'];
+        $params[] = $data['original_filename'];
+        $params[] = $data['source_format'];
+        $params[] = $data['source_content'];
 
-		// Update or clear the report only for a new source upload.
-		if (array_key_exists('import_report', $data)) {
+        // Update or clear the report only when explicitly supplied.
+        if (array_key_exists('import_report', $data)) {
+            $fields[] = 'import_report = ?';
 
-			$fields[] = 'import_report = ?';
+            $params[] = encode_vocabulary_import_report(
+                $data['import_report']
+            );
+        }
+    }
 
-			$params[] = encode_vocabulary_import_report(
-				$data['import_report']
-			);
-		}
-	}
+    $fields[] = 'updated_at = NOW()';
 
-	$fields[] = 'updated_at = NOW()';
+    $params[] = $vocabulary_id;
 
-	$params[] = $vocabulary_id;
+    $sql = "
+        UPDATE voclab_vocabularies
+        SET " . implode(",\n", $fields) . "
+        WHERE id = ?
+    ";
 
-	$sql = "
-		UPDATE voclab_vocabularies
-		SET " . implode(",\n", $fields) . "
-		WHERE id = ?
-	";
-
-	$stmt = $pdo->prepare($sql);
-
-	$stmt->execute($params);
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
 }
 
 

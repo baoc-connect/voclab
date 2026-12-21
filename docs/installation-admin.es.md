@@ -57,6 +57,7 @@ El navegador proporciona la interfaz de consulta y edición. PHP ejecuta la lóg
 | Directorio | Contenido |
 |---|---|
 | Raíz de la aplicación | Páginas PHP que dan acceso a las distintas funciones de VocLab. |
+| `.htaccess` | Reglas de reescritura de URLs de Apache. |
 | `app/` | Lógica de aplicación, autenticación, gestión de datos, importación, validación y exportación. |
 | `assets/css/` | Estilos CSS propios de VocLab. |
 | `assets/img/` | Imágenes, logotipos y recursos gráficos. |
@@ -64,7 +65,7 @@ El navegador proporciona la interfaz de consulta y edición. PHP ejecuta la lóg
 | `assets/vendor/` | Bibliotecas de terceros incluidas en la distribución. |
 | `config/` | Configuración de la instalación. |
 | `lang/` | Traducciones de la interfaz. |
-| `sql/` | Esquema inicial de la base de datos. |
+| `sql/` | Esquema inicial y scripts de actualización de la base de datos. |
 
 ### 2.3. Bibliotecas utilizadas
 
@@ -87,7 +88,7 @@ La distribución incluye estas bibliotecas en `assets/vendor/`, por lo que se pu
 
 Para una instalación nueva se recomienda la siguiente configuración:
 
-- **Apache HTTP Server 2.4**, con soporte para PHP y con `mod_authz_core` habilitado. La configuración del directorio debe permitir que se apliquen las reglas de los archivos `.htaccess` distribuidos con VocLab.
+- **Apache HTTP Server 2.4**, con soporte para PHP y con los módulos `mod_authz_core` y `mod_rewrite` habilitados. La configuración del directorio debe permitir la aplicación de las reglas de reescritura de URLs y de protección de acceso definidas en los archivos `.htaccess` distribuidos con VocLab.
 - **PHP 8.4**, con sesiones y la extensión `pdo_mysql`.
 - **MySQL 8.4 LTS**.
 - **HTTPS**, con un certificado TLS válido.
@@ -223,6 +224,61 @@ Conservar los archivos `.htaccess` de los directorios internos y comprobar que A
 
 Guardar fuera del directorio público los volcados de MySQL, las copias de configuración y los archivos temporales con datos de la aplicación.
 
+### 4.8. Configuración de las URLs
+
+VocLab utiliza URLs limpias mediante el módulo `mod_rewrite` de Apache. Las reglas de reescritura se encuentran en el archivo `.htaccess` situado en la raíz de la aplicación.
+
+En instalaciones sobre Debian o Ubuntu, comprobar que el módulo está habilitado:
+
+```bash
+sudo apache2ctl -M | grep rewrite_module
+```
+
+Si no está habilitado, ejecutar:
+
+```bash
+sudo a2enmod rewrite 
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+```
+
+La configuración de Apache correspondiente al directorio de instalación debe permitir las directivas de reescritura y de protección de acceso utilizadas en los archivos `.htaccess`. Esto puede realizarse mediante `AllowOverride FileInfo AuthConfig` o una configuración equivalente.
+
+Comprobar que se ha copiado el archivo `.htaccess` de la raíz de VocLab, además de los archivos `.htaccess` de los directorios internos.
+
+Las URLs se generan teniendo en cuenta la ruta de instalación de la aplicación, por lo que VocLab puede desplegarse tanto en la raíz de un sitio web como en un subdirectorio.
+
+Los principales patrones de URLs son los siguientes:
+
+| URL | Función |
+|---|---|
+| `/` | Página principal. |
+| `/voc/` | Listado de vocabularios. |
+| `/voc/{alias}` | Consulta de un vocabulario. |
+| `/voc/{alias}/{code}` | Consulta de un recurso del vocabulario. |
+| `/admin/voc` | Gestión de vocabularios. |
+| `/admin/voc/new` | Creación de vocabularios. |
+| `/admin/voc/{alias}/edit` | Edición de un vocabulario. |
+| `/admin/voc/{alias}/permissions` | Gestión de permisos y colaboradores. |
+| `/admin/voc/{alias}/delete` | Eliminación de un vocabulario. |
+| `/export/{alias}/{format}` | Exportación de un vocabulario. |
+| `/admin/users` | Gestión de usuarios. |
+| `/admin/users/new` | Creación de usuarios. |
+| `/admin/users/{id}/edit` | Edición de un usuario. |
+| `/admin/users/{id}/delete` | Eliminación de un usuario. |
+| `/admin/setup` | Configuración inicial del administrador. |
+| `/login` | Inicio de sesión. |
+| `/logout` | Cierre de sesión. |
+| `/forgot-password` | Solicitud de recuperación de contraseña. |
+| `/reset-password?token=...` | Restablecimiento de contraseña. |
+| `/language` | Cambio del idioma de la interfaz. |
+
+Los patrones indicados son relativos a la raíz de instalación de VocLab.
+
+El acceso a las operaciones de gestión está condicionado por la autenticación y los permisos del usuario. Las operaciones de eliminación requieren peticiones POST y están protegidas mediante tokens CSRF.
+
+Las URLs tradicionales basadas en archivos PHP y parámetros de consulta se mantienen por compatibilidad con los enlaces existentes.
+
 <a name="primer-acceso"></a>
 
 ## 5. Primera ejecución
@@ -305,29 +361,70 @@ Revisar esas asociaciones antes de eliminar una cuenta. La interfaz de esta vers
 
 ### 7.1. Acceso a los vocabularios
 
-La página principal muestra los vocabularios accesibles para el usuario. Los administradores pueden gestionar todos los vocabularios registrados. Desde el listado se accede a las operaciones de consulta, edición, validación, exportación y eliminación.
+La página principal muestra los vocabularios accesibles para el usuario.
+
+Los administradores disponen de dos listados independientes para gestionar los vocabularios públicos y privados. Ambos muestran el ID, alias, título, descripción, usuario creador, idiomas disponibles, fecha de creación y operaciones disponibles.
+
+Los listados permiten buscar por alias, título, descripción o usuario creador y ordenar los resultados por cualquiera de sus columnas de datos. Estas funciones facilitan la gestión de instalaciones con un elevado número de vocabularios y usuarios.
+
+Los usuarios ordinarios disponen de un listado de vocabularios públicos y otro con los vocabularios propios o asignados como colaboradores.
+
+El funcionamiento de los listados y las operaciones disponibles se describe en el [Manual de usuario de VocLab](user-guide.es.md).
 
 ### 7.2. Creación de vocabularios
 
-Para crear un vocabulario, seleccionar **Nuevo vocabulario**, completar sus metadatos, adjuntar el archivo de origen, elegir la visibilidad y guardar. VocLab procesa el contenido y ejecuta las comprobaciones de validación correspondientes.
+Para crear un vocabulario, seleccionar **Nuevo vocabulario**, completar sus metadatos, adjuntar opcionalmente un archivo de origen, elegir la visibilidad y guardar. VocLab procesa el contenido y ejecuta las comprobaciones de validación correspondientes. Si no se proporciona un archivo de origen, se crea un vocabulario que contiene únicamente un esquema de conceptos.
 
 | Campo | Descripción |
 |---|---|
+| Alias | Identificador obligatorio y único dentro de la instalación. Admite hasta 64 caracteres ASCII: letras, números, guiones y guiones bajos. |
 | Título | Nombre del vocabulario. |
 | Descripción | Información sobre su contenido y finalidad. |
 | URI base | Identificador utilizado como base para los URI de los recursos. |
-| Prefijo | Abreviatura opcional del vocabulario. |
+| Prefijo | Abreviatura obligatoria del vocabulario, sin los dos puntos finales. |
 | Idiomas | Idiomas utilizados en sus contenidos. |
-| Archivo de origen | Archivo tabular o RDF con los datos que se van a incorporar. |
+| Archivo de origen | Archivo tabular o RDF opcional con los datos que se van a incorporar. |
 | Visibilidad | Indica si el vocabulario podrá consultarse públicamente cuando sea válido. |
+
+Los alias se almacenan en minúsculas y su unicidad se garantiza mediante una restricción de la base de datos. Se utilizan para generar las URLs de consulta, gestión y exportación de los vocabularios. No forman parte de los identificadores RDF de sus recursos.
+
+La modificación del alias cambia las URLs del vocabulario y de todos sus recursos. Los enlaces basados en el alias anterior no se redirigen automáticamente. Por ello, se recomienda mantener los alias de los vocabularios cuyos enlaces se hayan publicado o compartido.
 
 ### 7.3. Importación y almacenamiento
 
 VocLab admite fuentes tabulares en CSV y TSV, y vocabularios RDF en Turtle (`.ttl`), N-Triples (`.nt`) y RDF/XML (`.rdf`, `.xml` o `.rdfxml`). El importador convierte los recursos y las propiedades SKOS que reconoce al CSV interno de VocLab. Este CSV es la base de la edición y la validación después de importar un RDF.
 
-MySQL almacena los metadatos y el contenido tabular. En las importaciones RDF guarda también el nombre, el formato y el contenido de la fuente original, junto con un informe en JSON. El informe recoge el resultado de la validación, estadísticas y advertencias. Se puede volver a abrir desde la vista del vocabulario y descargar como TXT.
+MySQL almacena los metadatos del vocabulario, el nombre del archivo y el contenido tabular utilizado para la edición. Las fuentes RDF se convierten al CSV interno de VocLab. También se conserva un informe JSON con el resultado de la validación, estadísticas y advertencias, que puede consultarse desde la vista del vocabulario y descargarse como TXT.
+
+El contenido tabular convertido no sustituye a una copia del documento RDF original. Cuando sea necesario conservar este último, debe archivarse por separado.
 
 VocLab conserva el informe de la última importación RDF. Las modificaciones en el editor tabular mantienen ese informe. Al sustituir el archivo de origen por otro RDF, se guarda el informe de la nueva importación. Al sustituirlo por un archivo tabular, se elimina el informe RDF anterior.
+
+#### Configuración y espacios de nombres
+
+La tabla `voclab_vocabularies` incluye el campo nullable `settings`, de tipo JSON. Este campo permite almacenar configuraciones adicionales por vocabulario sin incorporar una columna de base de datos para cada opción nueva.
+
+Actualmente contiene los espacios de nombres adicionales. Por ejemplo:
+
+```json
+{
+  "namespaces": {
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "schema": "https://schema.org/"
+  }
+}
+```
+
+El valor `NULL` representa ausencia de configuración personalizada. El prefijo propio y la URI base siguen almacenándose en sus campos específicos y son obligatorios.
+
+Los espacios de nombres estándar `rdf`, `rdfs`, `skos`, `owl` y `xsd` están definidos por la aplicación y no necesitan almacenarse en `settings`. Los propietarios y administradores gestionan los prefijos adicionales desde la edición del vocabulario.
+
+La importación RDF combina los espacios de nombres antes de generar el CSV. Si encuentra un prefijo asociado a otra URI, conserva la definición existente y asigna un alias a la importada. La configuración resultante se guarda junto al contenido.
+
+El formato tabular mantiene las dieciséis columnas originales y admite una columna final opcional `otherProperties`. Los archivos anteriores siguen siendo compatibles. Esta columna forma parte del contenido tabular, no de `settings`.
+
+La sintaxis, edición y visualización de las propiedades adicionales se describen en el [manual de usuario](user-guide.es.md#otras-propiedades-rdf-otherproperties).
+
 
 ### 7.4. Edición de vocabularios
 
@@ -337,6 +434,10 @@ Desde la edición se pueden actualizar tanto los metadatos como el contenido. Ha
 - **Editar la tabla.** Permite modificar los registros directamente desde la interfaz con el editor basado en Tabulator.
 
 Al guardar, VocLab comprueba de nuevo el contenido. El *Manual de usuario de VocLab* describe el funcionamiento del editor.
+
+Los usuarios autorizados también pueden editar recursos desde sus fichas de consulta. Esta modalidad valida el vocabulario resultante antes de guardar y rechaza los cambios si existen errores. Las modificaciones de varias filas se almacenan en una única transacción y se comprueba que el vocabulario no haya cambiado desde la apertura del formulario.
+
+La funcionalidad incorpora `vocabulary_resource_editor.php` en la raíz, `app/vocabulary_resource_editor.php` y los scripts `assets/js/vocabulary_resource_editor.js` y `assets/js/vocabulary_resource_picker.js`. Al actualizar la instalación deben copiarse junto con los demás archivos modificados. Esta mejora no requiere cambios adicionales en el esquema de la base de datos.
 
 ### 7.5. Validación
 
@@ -503,7 +604,39 @@ Sustituir `usuario_mysql` y `voclab_restauracion` por los valores del entorno de
 
 `sql/schema.sql` se utiliza para inicializar instalaciones nuevas. Para actualizar una instalación con datos se deben aplicar los cambios de esquema correspondientes a la versión que se despliega.
 
-En una instalación anterior a los informes RDF persistentes, comprobar si `voclab_vocabularies` contiene `original_format`, `original_content` e `import_report`. Si faltan, aplicar el cambio de esquema que corresponda. Después, importar un vocabulario RDF y verificar la consulta y la descarga TXT del informe.
+**Actualización de la versión 1.0.0 a la versión 1.1.0**
+
+La versión 1.1.0 incorpora el campo obligatorio y único `alias` y el campo JSON nullable `settings` en la tabla `voclab_vocabularies`.
+
+Para actualizar una instalación existente, ejecutar el script `sql/upgrade_1.0.0_to_1.1.0.sql` sobre la base de datos de VocLab.
+
+El script realiza las siguientes operaciones:
+
+- Añade el campo `alias` a la tabla de vocabularios.
+- Asigna automáticamente un alias a cada vocabulario existente utilizando su ID (`voc1`, `voc2`, etc.).
+- Establece el carácter obligatorio y único del campo.
+- Añade el campo `settings JSON NULL` para las configuraciones adicionales por vocabulario.
+
+La actualización conserva los identificadores, contenidos, permisos y fechas de los vocabularios existentes.
+
+Antes de ejecutar el script, realizar una copia de seguridad e interrumpir temporalmente el acceso a la aplicación. La actualización del esquema y la sustitución de los archivos PHP deben realizarse como parte del mismo proceso de mantenimiento.
+
+El script debe ejecutarse una sola vez. No es necesario aplicarlo en instalaciones nuevas, cuyo esquema ya incluye ambos campos.
+
+Si los cambios de `alias` ya se aplicaron durante el desarrollo y únicamente falta `settings`, comprobar primero la estructura de la tabla y aplicar solo la modificación pendiente:
+
+```sql
+ALTER TABLE voclab_vocabularies
+    ADD COLUMN settings JSON NULL AFTER import_report;
+```
+
+Esta sentencia únicamente corresponde a instalaciones donde la columna todavía no existe.
+
+Después de completar la actualización, comprobar la consulta, creación y edición de vocabularios. Los alias asignados automáticamente pueden modificarse desde la edición de los metadatos.
+
+En una instalación anterior a los informes RDF persistentes, comprobar que el esquema incluye `import_report` y aplicar la actualización correspondiente si falta. Después, importar un vocabulario RDF y verificar la consulta y la descarga TXT del informe.
+
+La versión 1.1.0 incorpora también un sistema de URLs limpias basado en los alias de los vocabularios. Durante la actualización se debe copiar el nuevo archivo `.htaccess` de la raíz de la aplicación, habilitar `mod_rewrite` y comprobar que Apache aplica las reglas de reescritura y de protección de los directorios internos.
 
 ### 10.5. Actualización de bibliotecas
 
@@ -548,3 +681,5 @@ La ubicación real depende de la configuración del servidor. Si PHP se ejecuta 
 - [ ] Se ha probado la importación RDF/XML y la reapertura y descarga del informe.
 - [ ] Se ha probado el correo de recuperación con una cuenta de prueba.
 - [ ] Se ha guardado una copia de los archivos y de MySQL y se ha ensayado su restauración.
+- [ ] Apache tiene habilitado `mod_rewrite` y aplica las reglas de reescritura de URLs.
+- [ ] Se ha comprobado el acceso directo a vocabularios y recursos, las operaciones de gestión mediante URLs limpias y la navegación con el historial del navegador.

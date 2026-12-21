@@ -175,6 +175,8 @@ function source_import_file(
 
 		$result['source_format'] = 'csv';
 		$result['source_content'] = $import_result['csv'];
+		$result['namespace_declarations'] =	$import_result['namespace_declarations'] ?? [];
+		$result['settings'] = $import_result['settings'] ?? [];
 		$result['stats'] = $import_result['stats'];
 		$result['warnings'] = $import_result['warnings'];
 		$result['success'] = true;

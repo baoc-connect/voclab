@@ -14,6 +14,7 @@ require_once __DIR__ . '/app/auth.php';
 require_once __DIR__ . '/app/vocabularies.php';
 require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/vocabulary_table_editor.php';
+require_once __DIR__ . '/app/routing.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
@@ -21,18 +22,42 @@ if (admin_password_is_pending()) {
 
 $user = current_user();
 
-$vocabulary_id = (int) ($_GET['id'] ?? 0);
-$format = strtolower(trim($_GET['format'] ?? 'turtle'));
+// Resolve the vocabulary ID from the clean or legacy URL.
+$requested_alias = route_vocabulary_alias();
 
+$vocabulary_id = resolve_vocabulary_id($_GET['id'] ?? null);
+
+
+// Resolve the export format from the clean or legacy URL.
+$requested_format = route_export_format()
+    ?? ($_GET['format'] ?? 'turtle');
+
+$format = is_string($requested_format)
+    ? strtolower(trim($requested_format))
+    : '';
+
+
+// Check the vocabulary identifier.
 if ($vocabulary_id <= 0) {
-	http_response_code(400);
-	die(t('vocabulary_invalid_id'));
+
+    if ($requested_alias !== null) {
+
+        http_response_code(404);
+        die(t('vocabulary_not_found'));
+    }
+
+    http_response_code(400);
+    die(t('vocabulary_invalid_id'));
 }
 
+
+// Check the requested export format.
 if (!in_array($format, ['turtle', 'rdfxml', 'csv', 'tbl'], true)) {
-	http_response_code(400);
-	die(t('rdf_format_invalid'));
+
+    http_response_code(400);
+    die(t('rdf_format_invalid'));
 }
+
 
 $vocabulary = get_vocabulary_for_view($vocabulary_id);
 
@@ -97,10 +122,19 @@ $available_languages = array_filter($available_languages, function ($language) {
 
 $available_languages = array_values(array_unique(array_map('strtolower', $available_languages)));
 
+require_once __DIR__ . '/app/other_properties.php';
+
+$model_namespaces = voclab_other_properties_namespaces(
+    voclab_decode_settings($vocabulary['settings'] ?? null),
+    $vocabulary['prefix'],
+    $vocabulary['base_uri']
+);
+
 $model = parse_vocabulary_content(
-	$vocabulary['source_content'],
-	$vocabulary['source_format'],
-	$vocabulary['base_uri']
+    $vocabulary['source_content'],
+    $vocabulary['source_format'],
+    $vocabulary['base_uri'],
+    $model_namespaces
 );
 
 $model['available_languages'] = $available_languages;

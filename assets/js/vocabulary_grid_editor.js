@@ -38,7 +38,8 @@
 		'closeMatch',
 		'broadMatch',
 		'narrowMatch',
-		'relatedMatch'
+		'relatedMatch',
+		'otherProperties'
 	];
 
 	const INITIAL_PAGE_SIZE = 15;
@@ -81,45 +82,37 @@
 
 
 	/**
-	 * Converts a stored pipe-separated value into a multiline value for editing.
+	 * Converts stored values into decoded lines for editing.
 	 */
-	function normalizeMultivalueCellForGrid(value) {
-		if (value === null || value === undefined) {
-			return '';
-		}
+	function normalizeMultivalueCellForGrid(value, columnName) {
+		const values = columnName === 'otherProperties'
+			? window.VocLabOtherProperties.split(value)
+			: window.VocLabMultivalue.split(value);
 
-		return String(value)
-			.split('|')
-			.map(function (item) {
-				return item.trim();
-			})
-			.filter(function (item) {
-				return item !== '';
-			})
-			.join('\n');
+		return values.join('\n');
 	}
 
 
 	/**
-	 * Converts a multiline editor value back into pipe-separated storage format.
-	 */	
-	function normalizeMultivalueCellForStorage(value) {
-		if (value === null || value === undefined) {
-			return '';
-		}
-
-		return String(value)
-			.split(/\r?\n/)
+	 * Converts editor lines into escaped pipe-separated storage.
+	 *
+	 * RDF entries preserve whitespace inside their literals.
+	 */
+	function normalizeMultivalueCellForStorage(value, columnName) {
+		const values = String(value ?? '')
+			.split(/\r\n|\n|\r/)
 			.map(function (item) {
-				return item
-					.trim()
-					.replace(/\|+/g, ' ')
-					.replace(/\s+/g, ' ');
+				const trimmed = item.trim();
+
+				return columnName === 'otherProperties'
+					? trimmed
+					: trimmed.replace(/\s+/g, ' ');
 			})
 			.filter(function (item) {
 				return item !== '';
-			})
-			.join('|');
+			});
+
+		return window.VocLabMultivalue.join(values);
 	}
 	
 	
@@ -134,7 +127,7 @@
 				const value = row[header] ?? '';
 
 				if (isMultivalueColumn(header)) {
-					preparedRow[header] = normalizeMultivalueCellForGrid(value);
+					preparedRow[header] = normalizeMultivalueCellForGrid(value, header);
 				} else {
 					preparedRow[header] = value;
 				}
@@ -156,7 +149,7 @@
 				const value = row[header] ?? '';
 
 				if (isMultivalueColumn(header)) {
-					preparedRow[header] = normalizeMultivalueCellForStorage(value);
+					preparedRow[header] = normalizeMultivalueCellForStorage(value, header);
 				} else {
 					preparedRow[header] = value;
 				}

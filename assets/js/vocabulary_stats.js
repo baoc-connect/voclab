@@ -166,12 +166,7 @@
 		}
 
 		if (typeof value === 'string') {
-			return value
-				.split('|')
-				.map(function (item) {
-					return item.trim();
-				})
-				.filter(Boolean);
+			return window.VocLabMultivalue.split(value);
 		}
 
 		if (typeof value === 'object') {
@@ -263,7 +258,7 @@
 			return getResourceCode(resource);
 		}
 
-		return values.join('|');
+		return window.VocLabMultivalue.join(values);
 	}
 
 
@@ -1006,6 +1001,34 @@
 		}
 	}
 
+    /**
+     * Refreshes visible statistics or clears the previous hidden summary.
+     *
+     * Opening the modal and downloading CSV files already recalculate
+     * statistics from the current shared vocabulary model.
+     */
+    function refreshStatisticsAfterSave() {
+        const modalElement = document.getElementById(
+            'vocabulary-statistics-modal'
+        );
+
+        if (modalElement?.classList.contains('show')) {
+            renderStatisticsSummary();
+            return;
+        }
+
+        const summary = document.getElementById(
+            'vocabulary-statistics-content'
+        );
+
+        summary?.replaceChildren();
+    }
+
+    document.addEventListener(
+        'voclab:vocabulary-updated',
+        refreshStatisticsAfterSave
+    );
+	
 	document.addEventListener('DOMContentLoaded', function () {
 		bindStatisticsButton();
 		bindDownloadButtons();

@@ -15,11 +15,17 @@ require_once __DIR__ . '/app/vocabularies.php';
 require_once __DIR__ . '/app/i18n.php';
 require_once __DIR__ . '/app/layout.php';
 require_once __DIR__ . '/app/import_report.php';
+require_once __DIR__ . '/app/vocabulary_listing.php';
+require_once __DIR__ . '/app/routing.php';
 
 if (admin_password_is_pending()) {
 	redirect('setup_admin.php');
 }
 
+// The vocabulary management dashboard requires authentication.
+if (request_route_path() === 'admin/voc') {
+    require_login();
+}
 $user = current_user();
 
 // Retrieve the RDF import result from the session.
@@ -33,11 +39,38 @@ if ($user !== null) {
 unset($_SESSION['rdf_import_result']);
 
 
+$public_vocabularies = [];
+$private_vocabularies = [];
+$user_vocabularies = [];
+
 if ($user === null) {
-	$vocabularies = [];
+
+	// Anonymous public catalogue.
 	$public_vocabularies = get_public_vocabularies_for_user();
-} else {
+
+} elseif ($user['role'] === 'admin') {
+
+	// Administrators receive all vocabularies.
 	$vocabularies = get_user_vocabularies($user);
+
+	foreach ($vocabularies as $vocabulary) {
+
+		if ((int) $vocabulary['is_public'] === 1) {
+
+			$public_vocabularies[] = $vocabulary;
+
+		} else {
+
+			$private_vocabularies[] = $vocabulary;
+		}
+	}
+
+} else {
+
+	// Owned and shared vocabularies.
+	$user_vocabularies = get_user_vocabularies($user);
+
+	// Public vocabularies outside the user's dashboard.
 	$public_vocabularies = get_public_vocabularies_for_user($user);
 }
 
@@ -75,15 +108,25 @@ if ($user === null) {
 
 		<?php if ($user !== null): ?>
 			<nav class="d-flex flex-wrap gap-2 mb-4">
-				<a href="new_vocabulary.php" class="btn btn-primary">
+
+				<a
+					href="<?= vocabulary_management_url_html('new') ?>"
+					class="btn btn-primary"
+				>
 					<?= e('new_vocabulary') ?>
 				</a>
 
 				<?php if ($user['role'] === 'admin'): ?>
-					<a href="manage_users.php" class="btn btn-secondary">
+
+					<a
+						href="<?= user_management_url_html('dashboard') ?>"
+						class="btn btn-secondary"
+					>
 						<?= e('manage_users') ?>
 					</a>
+
 				<?php endif; ?>
+
 			</nav>
 		<?php endif; ?>
 
@@ -130,8 +173,11 @@ if ($user === null) {
 						<div class="mt-3">
 
 							<a
-								href="view_vocabulary.php?id=<?= urlencode(
-									(string) $rdf_import_result['vocabulary_id']
+								href="<?= vocabulary_browse_url_html(
+									(int) $rdf_import_result['vocabulary_id'],
+									get_vocabulary_alias_by_id(
+										(int) $rdf_import_result['vocabulary_id']
+									)
 								) ?>"
 								class="btn btn-sm btn-outline-dark"
 							>
@@ -155,256 +201,63 @@ if ($user === null) {
 
 		<?php endif; ?>		
 
+		<?php
 
-		<?php if ($user !== null): ?>
-			<section class="mb-5">
-				<div class="d-flex justify-content-between align-items-center mb-3">
-					<h2 class="mb-0">
-						<?php if ($user['role'] === 'admin'): ?>
-							<?= e('all_vocabularies') ?>
-						<?php else: ?>
-							<?= e('my_vocabularies') ?>
-						<?php endif; ?>
-					</h2>
-				</div>
+		if ($user === null) {
 
-				<?php if (empty($vocabularies)): ?>
-					<div class="alert alert-info">
-						<?= e('no_vocabularies') ?>
-					</div>
-				<?php else: ?>
-					<div class="table-responsive">
-						<table class="table table-striped table-hover align-middle responsive-table">
-							<thead>
-								<tr>
-									<th><?= e('title') ?></th>
-									<th><?= e('description') ?></th>
-									<th><?= e('owner') ?></th>
-									<th><?= e('languages') ?></th>
-									<th><?= e('status') ?></th>
-									<th><?= e('visibility') ?></th>
-									<th><?= e('updated_at') ?></th>
-									<th><?= e('actions') ?></th>
-								</tr>
-							</thead>
+			// Anonymous visitor.
+			render_vocabulary_listing(
+				$public_vocabularies,
+				'public_vocabularies',
+				'public',
+				null,
+				'no_public_vocabularies'
+			);
 
-							<tbody>
-								<?php foreach ($vocabularies as $vocabulary): ?>
-									<tr>
-										<td data-label="<?= e('title') ?>">
-											<strong><?= htmlspecialchars($vocabulary['title'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
-											<br>
-											<small class="text-muted">
-												<?= htmlspecialchars($vocabulary['prefix'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-											</small>
-										</td>
+		} elseif ($user['role'] === 'admin') {
 
-										<td data-label="<?= e('description') ?>">
-											<?= htmlspecialchars($vocabulary['description'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-										</td>
+			// Administrator: public vocabularies.
+			render_vocabulary_listing(
+				$public_vocabularies,
+				'public_vocabularies',
+				'admin',
+				$user,
+				'no_public_vocabularies'
+			);
 
-										<td data-label="<?= e('owner') ?>">
-											<?php if (!empty($vocabulary['owner_id'])): ?>
+			// Administrator: private vocabularies.
+			render_vocabulary_listing(
+				$private_vocabularies,
+				'private_vocabularies',
+				'admin',
+				$user,
+				'no_private_vocabularies'
+			);
 
-												<?= htmlspecialchars(
-													$vocabulary['owner_full_name'] ?: $vocabulary['owner_username'],
-													ENT_QUOTES,
-													'UTF-8'
-												) ?>
+		} else {
 
-												<?php if (!empty($vocabulary['owner_full_name'])): ?>
-													<br>
-													<small class="text-muted">
-														<?= htmlspecialchars(
-															$vocabulary['owner_username'] ?? '',
-															ENT_QUOTES,
-															'UTF-8'
-														) ?>
-													</small>
-												<?php endif; ?>
+			// Regular user: other public vocabularies.
+			render_vocabulary_listing(
+				$public_vocabularies,
+				'public_vocabularies',
+				'public',
+				null,
+				'no_public_vocabularies'
+			);
 
-											<?php else: ?>
+			// Regular user: owned and shared vocabularies.
+			render_vocabulary_listing(
+				$user_vocabularies,
+				'my_vocabularies',
+				'user',
+				$user,
+				'no_vocabularies'
+			);
 
-												<em><?= e('no_associated_user') ?></em>
+		}
 
-											<?php endif; ?>
-										</td>
+		?>
 
-										<td data-label="<?= e('languages') ?>">
-											<?= htmlspecialchars($vocabulary['available_languages'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-										</td>
-
-										<td data-label="<?= e('status') ?>">
-											<?php
-												$status = $vocabulary['validation_status'] ?? 'pending';
-												$badge_class = $status === 'valid'
-													? 'bg-success'
-													: 'bg-warning text-dark';
-											?>
-											<span class="badge <?= $badge_class ?>">
-												<?= htmlspecialchars(get_translated_vocabulary_status_label($status), ENT_QUOTES, 'UTF-8') ?>
-											</span>
-										</td>
-
-										<td data-label="<?= e('visibility') ?>">
-											<?php if ((int) ($vocabulary['is_public'] ?? 0) === 1): ?>
-												<span class="badge bg-primary"><?= e('public') ?></span>
-											<?php else: ?>
-												<span class="badge bg-secondary"><?= e('private') ?></span>
-											<?php endif; ?>
-										</td>
-
-										<td data-label="<?= e('updated_at') ?>">
-											<?= htmlspecialchars($vocabulary['updated_at'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-										</td>
-
-										<td data-label="<?= e('actions') ?>">
-											<div class="d-flex flex-wrap gap-1">
-												<?php if (($vocabulary['validation_status'] ?? '') === 'valid'): ?>
-													<a
-														href="view_vocabulary.php?id=<?= urlencode((string) $vocabulary['id']) ?>"
-														class="btn btn-sm btn-primary"
-													>
-														<?= e('view') ?>
-													</a>
-												<?php else: ?>
-													<a
-														href="view_vocabulary.php?id=<?= urlencode((string) $vocabulary['id']) ?>"
-														class="btn btn-sm btn-warning"
-													>
-														<?= e('review') ?>
-													</a>
-												<?php endif; ?>
-
-												<?php if (user_can_edit_vocabulary($user, (int) $vocabulary['id'])): ?>
-													<a
-														href="edit_vocabulary.php?id=<?= urlencode((string) $vocabulary['id']) ?>"
-														class="btn btn-sm btn-primary"
-													>
-														<?= e('edit') ?>
-													</a>
-												<?php endif; ?>
-
-												<?php if (user_can_manage_vocabulary($user, (int) $vocabulary['id'])): ?>
-
-													<a
-														href="vocabulary_permissions.php?id=<?= urlencode((string) $vocabulary['id']) ?>"
-														class="btn btn-sm btn-primary"
-													>
-														<?= e('permissions') ?>
-													</a>
-
-													<form
-														method="post"
-														action="delete_vocabulary.php"
-														class="d-inline"
-														onsubmit="return confirm('<?= e('confirm_delete_vocabulary') ?>');"
-													>
-														<?= csrf_field() ?>
-
-														<input
-															type="hidden"
-															name="id"
-															value="<?= htmlspecialchars((string) $vocabulary['id'], ENT_QUOTES, 'UTF-8') ?>"
-														>
-
-														<button type="submit" class="btn btn-sm btn-danger">
-															<?= e('delete') ?>
-														</button>
-													</form>
-
-												<?php endif; ?>
-											</div>
-										</td>
-									</tr>
-								<?php endforeach; ?>
-							</tbody>
-						</table>
-					</div>
-				<?php endif; ?>
-			</section>
-		<?php endif; ?>
-
-		<?php if ($user === null || $user['role'] !== 'admin'): ?>
-			<section class="mb-5">
-				<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
-					<h2 class="mb-0">
-						<?= e('public_vocabularies') ?>
-					</h2>
-				</div>
-
-				<?php if (count($public_vocabularies) === 0): ?>
-					<div class="alert alert-info">
-						<?= e('no_public_vocabularies') ?>
-					</div>
-				<?php else: ?>
-					<div class="table-responsive">
-						<table class="table table-striped table-hover align-middle responsive-table">
-							<thead>
-								<tr>
-									<th><?= e('id') ?></th>
-									<th><?= e('title') ?></th>
-									<th><?= e('owner') ?></th>
-									<th><?= e('languages') ?></th>
-									<th><?= e('format') ?></th>
-									<th><?= e('date') ?></th>
-									<th><?= e('actions') ?></th>
-								</tr>
-							</thead>
-
-							<tbody>
-								<?php foreach ($public_vocabularies as $vocabulary): ?>
-									<tr>
-										<td data-label="<?= e('id') ?>">
-											<?= htmlspecialchars((string) $vocabulary['id'], ENT_QUOTES, 'UTF-8') ?>
-										</td>
-
-										<td data-label="<?= e('title') ?>">
-											<strong><?= htmlspecialchars($vocabulary['title'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
-										</td>
-
-										<td data-label="<?= e('owner') ?>">
-											<?php if (!empty($vocabulary['owner_full_name'])): ?>
-												<?= htmlspecialchars($vocabulary['owner_full_name'], ENT_QUOTES, 'UTF-8') ?>
-												<br>
-												<small class="text-muted">
-													<?= htmlspecialchars($vocabulary['owner_username'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-												</small>
-											<?php else: ?>
-												<em><?= e('no_associated_user') ?></em>
-											<?php endif; ?>
-										</td>
-
-										<td data-label="<?= e('languages') ?>">
-											<?= htmlspecialchars($vocabulary['available_languages'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-										</td>
-
-										<td data-label="<?= e('format') ?>">
-											<span class="badge text-bg-light">
-												<?= htmlspecialchars($vocabulary['source_format'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-											</span>
-										</td>
-
-										<td data-label="<?= e('date') ?>">
-											<?= htmlspecialchars($vocabulary['created_at'] ?? '', ENT_QUOTES, 'UTF-8') ?>
-										</td>
-
-										<td data-label="<?= e('actions') ?>">
-											<a
-												href="view_vocabulary.php?id=<?= urlencode((string) $vocabulary['id']) ?>"
-												class="btn btn-primary btn-sm"
-											>
-												<?= e('view') ?>
-											</a>
-										</td>
-									</tr>
-								<?php endforeach; ?>
-							</tbody>
-						</table>
-					</div>
-				<?php endif; ?>
-			</section>
-		<?php endif; ?>
 	</div>
 
 	<?php if ($user !== null): ?>
@@ -452,8 +305,17 @@ if ($user === null) {
 
 	<?php render_vendor_scripts(false, false); ?>
 
+	<script src="<?= app_url_html(
+		'assets/js/vocabulary_listing.js',
+		['v' => filemtime(__DIR__ . '/assets/js/vocabulary_listing.js')]
+	) ?>"></script>
+
 	<?php if ($user !== null): ?>
-		<script src="assets/js/confirm_delete.js"></script>
+
+		<script src="<?= app_url_html(
+			'assets/js/confirm_delete.js'
+		) ?>"></script>
+
 	<?php endif; ?>
 </body>
 </html>

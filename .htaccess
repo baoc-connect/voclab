@@ -1,0 +1,48 @@
+# ============================================================
+# VocLab URL rewriting
+# ============================================================
+
+RewriteEngine On
+
+# Public vocabulary catalogue.
+
+RewriteRule ^voc/?$ index.php [END]
+
+# Vocabulary and resource browsing.
+
+RewriteRule ^voc/[A-Za-z0-9_-]{1,64}/[A-Za-z0-9._~-]+/?$ view_vocabulary.php [END]
+RewriteRule ^voc/[A-Za-z0-9_-]{1,64}/?$ view_vocabulary.php [END]
+
+# Vocabulary management.
+
+RewriteRule ^admin/voc/?$ index.php [END]
+RewriteRule ^admin/voc/new/?$ new_vocabulary.php [END]
+RewriteRule ^admin/voc/[A-Za-z0-9_-]{1,64}/edit/?$ edit_vocabulary.php [END]
+RewriteRule ^admin/voc/[A-Za-z0-9_-]{1,64}/delete/?$ delete_vocabulary.php [END]
+RewriteRule ^admin/voc/[A-Za-z0-9_-]{1,64}/permissions/?$ vocabulary_permissions.php [END]
+
+# Vocabulary export.
+
+RewriteRule ^export/[A-Za-z0-9_-]{1,64}/(csv|tbl|turtle|rdfxml)/?$ export_vocabulary.php [END]
+
+# User administration.
+
+RewriteRule ^admin/users/?$ manage_users.php [END]
+RewriteRule ^admin/users/new/?$ manage_users.php [END]
+RewriteRule ^admin/users/[0-9]+/edit/?$ edit_user.php [END]
+RewriteRule ^admin/users/[0-9]+/delete/?$ delete_user.php [END]
+
+# Initial administrator setup.
+
+RewriteRule ^admin/setup/?$ setup_admin.php [END]
+
+# Authentication and password recovery.
+
+RewriteRule ^login/?$ login.php [END]
+RewriteRule ^logout/?$ logout.php [END]
+RewriteRule ^forgot-password/?$ forgot_password.php [END]
+RewriteRule ^reset-password/?$ reset_password.php [END]
+
+# Interface preferences.
+
+RewriteRule ^language/?$ change_language.php [END]
