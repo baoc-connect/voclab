@@ -1,0 +1,4030 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VocLab — Read-only API",
+    "version": "1.2.0",
+    "description": "VocLab read-only API: 11 JSKOS operations and 25 Skosmos operations. Only public, valid vocabularies are exposed, regardless of the browser session. Authentication is not required. This definition describes VocLab 1.2.0. API routes do not include a version segment. The UNESCO examples require a vocabulary with the alias unescothes and must be adapted for other installations. Enter complete URIs: Swagger UI encodes the parameters. In JSKOS, limit=0 returns an empty page. In Skosmos, maxhits=0 in search and limit=0 in the index mean no limit after offset. When a paginated operation provides X-Total-Count, it reports the total before pagination. Omitting a parameter is not always equivalent to sending an empty value: check the description of each operation. All errors are returned as JSON."
+  },
+  "servers": [
+    {
+      "url": "../../api",
+      "description": "API of this VocLab installation"
+    }
+  ],
+  "tags": [
+    {
+      "name": "JSKOS",
+      "description": "Eleven read-only operations. Responses use application/json: JSKOS resources, type descriptions, service status or OpenSearch suggestions, depending on the operation. alias is an additional VocLab selector. Route and parameter names must be used exactly as documented; parameters ignored by the implementation are not presented as functional."
+    },
+    {
+      "name": "Skosmos",
+      "description": "Twenty-five implemented Skosmos operations: five global and twenty vocabulary-specific operations. vocid is the VocLab alias. This document describes the implemented subset, including behavior specific to VocLab. Query operations other than data have a fixed format; format does not select Turtle or RDF/XML outside data. Errors are JSON objects with message. Navigation summaries may fall back to another language when the requested label is unavailable; label and index apply language filters without this fallback."
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/jskos/status": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Get service status and capabilities",
+        "description": "Returns the absolute URLs of operations advertised to the SDK and config.readOnly=true. It does not return JSKOS resources or X-Total-Count. URLs come from app_url in the VocLab configuration. This implementation has no functional query parameters for this operation.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Query completed. ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JskosStatus"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetStatus"
+      }
+    },
+    "/jskos/voc": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "List concept schemes",
+        "description": "Without filters, lists public, valid schemes. uri filters by base URI and alias restricts the query to one vocabulary. Filters are combined. Returns [] when there are no matches, including an unknown alias. A scheme is represented even without an explicit ConceptScheme row. Base URIs need not be unique across vocabularies: each vocabulary retains its own representation.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OptionalSchemeUris"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/Limit500"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetSchemes"
+      }
+    },
+    "/jskos/concepts": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Get concepts by URI or scheme",
+        "description": "uri selects concepts; voc selects schemes by their base URIs. The uri, voc and alias filters are combined. Without uri or voc, returns [] even when alias is supplied: alias does not replace the resource selector. Returns concepts only, not schemes or collections. Returns [] when there are no matches. Ambiguity is checked when explicit concept URIs are requested. Resource order is not guaranteed to match the order of the requested URIs.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ConceptUris"
+          },
+          {
+            "$ref": "#/components/parameters/ConceptSchemes"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/Limit100"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetConcepts"
+      }
+    },
+    "/jskos/voc/top": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "List the top concepts of a scheme",
+        "description": "Returns the hierarchy roots of the vocabulary selected by its base URI. Exactly one URI is required; alias resolves schemes with multiple public representations. Returns [] if the scheme or alias is not found.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequiredSchemeUri"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/Limit10000"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetTopConcepts"
+      }
+    },
+    "/jskos/voc/concepts": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "List all concepts of a scheme with pagination",
+        "description": "Selects exactly one scheme by its base URI and, optionally, alias. Returns concepts only. Returns [] if the scheme or alias is not found. X-Total-Count provides the scheme total without downloading all concepts: use limit=0.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequiredSchemeUri"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/Limit100"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetSchemeConcepts"
+      }
+    },
+    "/jskos/concepts/narrower": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Get immediate narrower concepts",
+        "description": "Retrieves the direct children of the selected concept. It excludes the selected concept and does not traverse all descendants. Duplicate URIs are removed. Returns [] if the concept is not found, has no children or does not match the alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequiredConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/Limit10000"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetNarrower"
+      }
+    },
+    "/jskos/concepts/ancestors": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Get all ancestor concepts",
+        "description": "Traverses all broader branches, removes duplicates and avoids cycles. Excludes the selected concept. Processes nearer ancestors before more distant ancestors; it does not represent each branch as a separate list. Returns [] if the concept is not found, has no ancestors or does not match the alias.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequiredConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/Limit10000"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetAncestors"
+      }
+    },
+    "/jskos/types": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Get the resource types present",
+        "description": "Returns descriptions of the Concept, Collection and ConceptScheme types present in the selected vocabularies. Without filters, considers all public, valid vocabularies. Every vocabulary has a scheme, even without an explicit row. Each type occurs once, with es and en labels. There is no pagination. Returns [] when there are no matches or the alias is unknown.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/OptionalSchemeUris"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosType"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/ReturnedItems"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosGetTypes"
+      }
+    },
+    "/jskos/data": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "operationId": "jskosGetData",
+        "summary": "Get resources by their URIs",
+        "description": "Returns an array of concept schemes, concepts or collections in JSKOS format. Multiple URIs are separated with |. Array order is not guaranteed. Returns [] when uri is omitted or no resources are found. alias selects one vocabulary when a URI has representations in several public vocabularies. There is no pagination for this operation.",
+        "parameters": [
+          {
+            "name": "uri",
+            "in": "query",
+            "required": false,
+            "description": "One URI or several separated with |. If supplied, it cannot be empty. The scheme URI is the vocabulary base URI.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "examples": {
+              "concept": {
+                "summary": "UNESCO concept",
+                "value": "http://vocabularies.unesco.org/thesaurus/concept6096"
+              },
+              "scheme": {
+                "summary": "UNESCO scheme",
+                "value": "http://vocabularies.unesco.org/thesaurus/"
+              },
+              "multiple": {
+                "summary": "Scheme and concept",
+                "value": "http://vocabularies.unesco.org/thesaurus/|http://vocabularies.unesco.org/thesaurus/concept6096"
+              }
+            }
+          },
+          {
+            "name": "alias",
+            "in": "query",
+            "required": false,
+            "description": "Additional VocLab selector. Restricts the query to one vocabulary; it does not grant access to private vocabularies. An alias without matches produces an empty array.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "example": "unescothes"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of JSKOS resources. Resources that are not found are omitted. The array may be empty.",
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of resources in the array returned by this operation.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "description": "A URI has multiple public representations. Use alias to select one vocabulary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/jskos/concepts/search": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Search concepts by labels or notations",
+        "description": "Case-insensitive prefix search for concepts. use selects labels or notations; label searches prefLabel, altLabel and hiddenLabel. Searches all languages and returns each concept once. The voc, alias and type filters are combined. An alias that does not identify a public, valid vocabulary produces 404; no matches produce an empty page. If a matching URI has multiple public representations, returns 409. Ordering follows the text matches; no sorting parameter or relevance score is provided. The response is always an array of JSKOS concepts with the available labels; this operation has no language filter.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchText"
+          },
+          {
+            "$ref": "#/components/parameters/SearchSchemes"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/SearchTypes"
+          },
+          {
+            "$ref": "#/components/parameters/SearchUse"
+          },
+          {
+            "$ref": "#/components/parameters/SearchLimit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. The array may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JskosResource"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/VocabularyNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosSearchConcepts"
+      }
+    },
+    "/jskos/concepts/suggest": {
+      "get": {
+        "tags": [
+          "JSKOS"
+        ],
+        "summary": "Get OpenSearch suggestions or JSKOS concepts",
+        "description": "Case-insensitive prefix search for concepts. use selects labels or notations; label searches prefLabel, altLabel and hiddenLabel. Searches all languages and returns each concept once. The voc, alias and type filters are combined. An alias that does not identify a public, valid vocabulary produces 404; no matches produce an empty page. If a matching URI has multiple public representations, returns 409. Ordering follows the text matches; no sorting parameter or relevance score is provided. By default, returns [query, titles, descriptions, URIs]. The lists are paginated together. language sets presentation priorities; it does not restrict the search. With use=notation, titles use notations when available; notation,label combines notation and label. Descriptions use definition and fall back to scopeNote. With format=jskos, returns JSKOS concepts with their multilingual labels. No results or limit=0: OpenSearch returns [query, [], [], []]; JSKOS returns [].",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SearchText"
+          },
+          {
+            "$ref": "#/components/parameters/SearchSchemes"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/SearchTypes"
+          },
+          {
+            "$ref": "#/components/parameters/SearchUse"
+          },
+          {
+            "$ref": "#/components/parameters/SearchLimit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/SuggestionFormat"
+          },
+          {
+            "$ref": "#/components/parameters/SuggestionLanguages"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/OpenSearchSuggestions"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/JskosResource"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "$ref": "#/components/headers/TotalBeforePagination"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/VocabularyNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "406": {
+            "$ref": "#/components/responses/UnsupportedSuggestionFormat"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "jskosSuggestConcepts"
+      }
+    },
+    "/skosmos/vocabularies": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "List vocabularies",
+        "description": "Catalogue of public, valid vocabularies with alias, base URI and title in the requested language or a fallback language. lang is required. There is no pagination. The response contains @context although its Content-Type is application/json.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosRequiredLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosVocabularyList"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of vocabularies returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosVocabulariesGlobal"
+      }
+    },
+    "/skosmos/{vocid}": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get vocabulary metadata",
+        "description": "Returns id, title, defaultLanguage, languages and conceptschemes. The scheme uses the base URI, even without an explicit ConceptScheme row. lang controls displayed labels and does not change defaultLanguage. The global catalogue, types, search, label and data routes are reserved: the aliases vocabularies, types, search, label and data do not resolve to vocabulary metadata on this route.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosVocabularyMetadata"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosVocabulary"
+      }
+    },
+    "/skosmos/types": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get the resource types present",
+        "description": "Concept, Collection and ConceptScheme types present in the selected scope. The global route considers all public, valid vocabularies and requires lang. The vocabulary-specific route provides a default language. Built-in labels use Spanish when es or a variant is requested; otherwise they use English. Each type occurs once. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosRequiredLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosTypes"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of types returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosTypesGlobal"
+      }
+    },
+    "/skosmos/{vocid}/types": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get the resource types present",
+        "description": "Concept, Collection and ConceptScheme types present in the selected scope. The global route considers all public, valid vocabularies and requires lang. The vocabulary-specific route provides a default language. Built-in labels use Spanish when es or a variant is requested; otherwise they use English. Each type occurs once. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosTypes"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of types returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosTypesVocabulary"
+      }
+    },
+    "/skosmos/label": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get concept labels",
+        "description": "Supports concepts only, not schemes or collections. Returns one prefLabel string and lists of altLabel and hiddenLabel values; fields without values are omitted. lang filters without language fallback. Without lang, considers all languages and takes the first prefLabel. On the global route, alias resolves ambiguous URIs. On the vocabulary-specific route, vocid fixes the vocabulary selection.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosLabelLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosLabels"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosLabelGlobal"
+      }
+    },
+    "/skosmos/{vocid}/label": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get concept labels",
+        "description": "Supports concepts only, not schemes or collections. Returns one prefLabel string and lists of altLabel and hiddenLabel values; fields without values are omitted. lang filters without language fallback. Without lang, considers all languages and takes the first prefLabel. On the global route, alias resolves ambiguous URIs. On the vocabulary-specific route, vocid fixes the vocabulary selection.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosLabelLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosLabels"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosLabelVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/topConcepts": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "List top concepts",
+        "description": "Returns topconcepts with uri, label and hasChildren, plus notation when available. scheme optionally selects the canonical scheme. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosTopScheme"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosTopConcepts"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of top concepts returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosTopConceptsVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/broader": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get immediate broader concepts",
+        "description": "Immediate relationships of a single concept. Excludes the selected concept and does not perform transitive traversal. Without relationships, returns broader: []. There is no pagination. ",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosBroader"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of relationships returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosBroaderVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/narrower": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get immediate narrower concepts",
+        "description": "Immediate relationships of a single concept. Excludes the selected concept and does not perform transitive traversal. Without relationships, returns narrower: []. There is no pagination. ",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosNarrower"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of relationships returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosNarrowerVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/related": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get immediate related concepts",
+        "description": "Immediate relationships of a single concept. Excludes the selected concept and does not perform transitive traversal. Without relationships, returns related: []. There is no pagination. ",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosRelated"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of relationships returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosRelatedVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/children": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get immediate child concepts",
+        "description": "Immediate relationships of a single concept. Excludes the selected concept and does not perform transitive traversal. Without relationships, returns narrower: []. There is no pagination. The response uses the narrower key, not children, and adds hasChildren and notation, when available, to the child descriptions.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosNarrower"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of relationships returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosChildrenVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/groups": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "List vocabulary collections",
+        "description": "Returns all collections, including nested collections, as a flat groups list. Each has type, prefLabel, hasMembers and childGroups containing the URIs of its direct subcollections. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosGroups"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of collections returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosGroupsVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/groupMembers": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get the direct members of a collection",
+        "description": "Returns members, which may contain concepts and collections. Does not expand nested collections or add childGroups to each member. Members are deduplicated by URI. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosCollectionUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosGroupMembers"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Number of direct members returned.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosGroupMembersVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/data": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "operationId": "skosmosGetVocabularyData",
+        "summary": "Get the RDF graph of a vocabulary or resource",
+        "description": "vocid is the vocabulary alias in VocLab. Without uri, returns the complete vocabulary graph. With uri, returns descriptions of the resource, its scheme, its immediate semantic neighbours or members, and reachable blank nodes. Does not recursively expand all vocabulary neighbours. The response may include resources other than the requested one. There is no pagination. All four formats represent the same graph.",
+        "parameters": [
+          {
+            "name": "vocid",
+            "in": "path",
+            "required": true,
+            "description": "Alias of a public, valid vocabulary in this installation.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "example": "unescothes"
+          },
+          {
+            "name": "uri",
+            "in": "query",
+            "required": false,
+            "description": "URI of a single concept, collection or scheme. If supplied, it cannot be empty. Omit the parameter to retrieve the complete vocabulary.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "http://vocabularies.unesco.org/thesaurus/concept6096"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Full MIME type; abbreviations such as json or ttl are not accepted. Takes precedence over Accept. If omitted, the format is negotiated through Accept; */* selects application/json. application/json and application/ld+json return the same JSON-LD content with different Content-Type headers.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "application/json",
+                "application/ld+json",
+                "text/turtle",
+                "application/rdf+xml"
+              ]
+            },
+            "example": "application/ld+json"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RDF graph in the requested or negotiated format. Vary: Accept separates representations in HTTP caches.",
+            "headers": {
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Accept"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonLdGraph"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonLdGraph"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string",
+                  "description": "Turtle RDF serialization."
+                }
+              },
+              "application/rdf+xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "RDF/XML serialization."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "description": "The public, valid vocabulary was not found, or the resource does not belong to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "406": {
+            "description": "The format parameter or Accept header does not allow a supported representation to be selected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedFormat"
+                },
+                "example": {
+                  "message": "Unsupported RDF format.",
+                  "supportedFormats": [
+                    "application/json",
+                    "application/ld+json",
+                    "text/turtle",
+                    "application/rdf+xml"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/skosmos/data": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "operationId": "skosmosDataGlobal",
+        "summary": "Get an RDF graph by URI without specifying a vocabulary in the route",
+        "description": "Exactly one concept, collection or scheme URI is required. The vocabulary is located among public, valid vocabularies. alias selects a representation when the URI is ambiguous. Missing uri produces 400; this route does not download all vocabularies. An unknown alias or absent resource produces 404. The RDF description includes the scheme, immediate neighbours or members and reachable blank nodes, as in the vocabulary-specific operation. format takes precedence over Accept.",
+        "parameters": [
+          {
+            "name": "uri",
+            "in": "query",
+            "required": true,
+            "description": "URI of exactly one resource. Required on this global route.",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": "http://vocabularies.unesco.org/thesaurus/concept6096"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "description": "Full MIME type; abbreviations such as json or ttl are not accepted. Takes precedence over Accept. If omitted, the format is negotiated through Accept; */* selects application/json. application/json and application/ld+json return the same JSON-LD content with different Content-Type headers.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "application/json",
+                "application/ld+json",
+                "text/turtle",
+                "application/rdf+xml"
+              ]
+            },
+            "example": "application/ld+json"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RDF graph in the requested or negotiated format. Vary: Accept separates representations in HTTP caches.",
+            "headers": {
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "Accept"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonLdGraph"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonLdGraph"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string",
+                  "description": "Turtle RDF serialization."
+                }
+              },
+              "application/rdf+xml": {
+                "schema": {
+                  "type": "string",
+                  "description": "RDF/XML serialization."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "description": "The public, valid vocabulary was not found, or the resource does not belong to it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "406": {
+            "description": "The format parameter or Accept header does not allow a supported representation to be selected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedFormat"
+                },
+                "example": {
+                  "message": "Unsupported RDF format.",
+                  "supportedFormats": [
+                    "application/json",
+                    "application/ld+json",
+                    "text/turtle",
+                    "application/rdf+xml"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/AmbiguousUri"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/skosmos/{vocid}/broaderTransitive": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get all ancestors",
+        "description": "Returns a URI-indexed dictionary containing all concepts reachable in the selected direction. Includes the selected concept, traverses all branches and avoids cycles. Each entry may include URIs of its direct relationships. There is no pagination or X-Total-Count. lang in each entry is a cocoda-sdk compatibility field; its JSON-LD context excludes it from RDF expansion.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosBroaderTransitive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosBroaderTransitiveVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/narrowerTransitive": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get all descendants",
+        "description": "Returns a URI-indexed dictionary containing all concepts reachable in the selected direction. Includes the selected concept, traverses all branches and avoids cycles. Each entry may include URIs of its direct relationships. There is no pagination or X-Total-Count. lang in each entry is a cocoda-sdk compatibility field; its JSON-LD context excludes it from RDF expansion.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosNarrowerTransitive"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosNarrowerTransitiveVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/hierarchy": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get the hierarchical context of a concept",
+        "description": "Returns broaderTransitive as a URI-indexed dictionary. Includes the concept, all ancestor branches and the vocabulary top concepts. For the concept and its ancestors, includes direct child summaries under narrower without downloading the whole tree. Roots are marked with top and tops pointing to the scheme. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosHierarchy"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosHierarchyVocabulary"
+      }
+    },
+    "/skosmos/search": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Search concepts and collections by their labels",
+        "description": "Searches prefLabel, altLabel and hiddenLabel; it does not search notations. query matches the complete text and supports *. Filters are combined by intersection. lang filters the matching language and labellang selects the presentation language. unique removes duplicates per resource and vocabulary before counting and pagination. maxhits=0 returns all remaining results. No matches produce results: []. An unknown alias produces 404; vocab without matches produces an empty list. URIs repeated across vocabularies retain their vocabulary association without a 409 error. The response contains @context although its Content-Type is application/json.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosQuery"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchLang"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosLabelLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchVocab"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchType"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchParent"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchGroup"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosUnique"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosMaxHits"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          },
+          {
+            "$ref": "#/components/parameters/Alias"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosSearch"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Matches after filters and unique, before maxhits and offset.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosSearchGlobal"
+      }
+    },
+    "/skosmos/{vocid}/search": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Search concepts and collections by their labels",
+        "description": "Searches prefLabel, altLabel and hiddenLabel; it does not search notations. query matches the complete text and supports *. Filters are combined by intersection. lang filters the matching language and labellang selects the presentation language. unique removes duplicates per resource and vocabulary before counting and pagination. maxhits=0 returns all remaining results. No matches produce results: []. An unknown alias produces 404; vocab without matches produces an empty list. URIs repeated across vocabularies retain their vocabulary association without a 409 error. The response contains @context although its Content-Type is application/json.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosQuery"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchLang"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosLabelLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchVocab"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchType"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchParent"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosSearchGroup"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosUnique"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosMaxHits"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosSearch"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Matches after filters and unique, before maxhits and offset.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosSearchVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/index": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get the available alphabetical index groups",
+        "description": "Builds indexLetters from concept prefLabel and altLabel values in the requested language and its variants. Excludes hiddenLabel and collections. Does not fall back to another language. Includes letters, 0-9 and !* only when they have entries. There is no pagination or X-Total-Count.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosIndexLetters"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosIndexVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/index/{letter}": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get entries in an alphabetical index group",
+        "description": "Returns indexConcepts ordered by entry text, using language-aware collation when intl is available. An altLabel entry includes that label and a preferred presentation label; a preferred-label entry does not include altLabel. A concept may occur more than once for its different labels. limit=0 returns all remaining entries. A valid group without matches produces indexConcepts: []. Entry selection does not fall back to another language.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosIndexLetter"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosIndexLimit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosIndexConcepts"
+                }
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "description": "Group entries before limit and offset; not unique concepts.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosIndexEntriesVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/vocabularyStatistics": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get vocabulary resource statistics",
+        "description": "Computes the concepts and conceptGroups (collections) partitions from the RDF graph, with count and deprecatedCount. subTypes includes classes declared as subclasses of Concept or Collection, including chains of rdfs:subClassOf. Counts use explicit RDF types, not a general reasoner. owl:deprecated must be a typed boolean with value true or 1 to count as deprecated. lang affects displayed labels, not the counts. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosVocabularyStatistics"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosVocabularyStatisticsVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/labelStatistics": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get label statistics by language",
+        "description": "Counts distinct prefLabel, altLabel and hiddenLabel RDF triples on resources explicitly typed as Concept. Partitions by language and property, deduplicating equivalent triples. Does not count collection or scheme labels. Configured languages remain present even when they have no labels. An empty language value represents untagged literals. lang affects language names and the title, not the languages counted. literal depends on the intl extension and may be omitted. There is no pagination.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/ld+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosLabelStatistics"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosLabelStatisticsVocabulary"
+      }
+    },
+    "/skosmos/{vocid}/mappings": {
+      "get": {
+        "tags": [
+          "Skosmos"
+        ],
+        "summary": "Get concept mappings",
+        "description": "Returns mappings for skos:exactMatch, narrowMatch, broadMatch, closeMatch, relatedMatch, rdfs:seeAlso and owl:sameAs. lang sets the default presentation language and clang selects the target-label language. external allows target metadata enrichment from other local public vocabularies; it never downloads Internet data. The source vocabulary takes precedence. If an external target has several representations, the link is retained without selecting ambiguous metadata. graph is a string containing serialized JSON-LD, not a nested JSON object. Without mappings, returns mappings: [] and retains graph. There is no pagination or X-Total-Count.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SkosmosVocid"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosConceptUri"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosVocabularyLang"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosContentLanguage"
+          },
+          {
+            "$ref": "#/components/parameters/SkosmosExternal"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Query completed. Result lists may be empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkosmosMappings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/SkosmosNotFound"
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        },
+        "operationId": "skosmosMappingsVocabulary"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "UnsupportedFormat": {
+        "type": "object",
+        "required": [
+          "message",
+          "supportedFormats"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "supportedFormats": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "JskosResource": {
+        "type": "object",
+        "description": "Description of a scheme, concept or collection. Optional fields depend on resource type and available data. The scheme URI is always the base URI. Untagged labels and notes are grouped under und. Concepts include inScheme, broader, narrower and related references; concepts without broader include topConceptOf. Collections include inScheme and memberSet. Schemes reuse their tabular metadata; missing values fall back to the catalogue title and description under und. This is the VocLab JSKOS representation, not a complete export of every RDF predicate: use Skosmos /data for the RDF graph.",
+        "required": [
+          "@context",
+          "uri",
+          "type"
+        ],
+        "properties": {
+          "@context": {
+            "type": "string",
+            "example": "https://gbv.github.io/jskos/context.json"
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "prefLabel": {
+            "$ref": "#/components/schemas/LanguageLabels"
+          },
+          "altLabel": {
+            "$ref": "#/components/schemas/LanguageLiteralLists"
+          },
+          "hiddenLabel": {
+            "$ref": "#/components/schemas/LanguageLiteralLists"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/LanguageLiteralLists"
+          },
+          "scopeNote": {
+            "$ref": "#/components/schemas/LanguageLiteralLists"
+          },
+          "notation": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inScheme": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JskosReference"
+            }
+          },
+          "topConceptOf": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JskosReference"
+            }
+          },
+          "broader": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JskosReference"
+            }
+          },
+          "narrower": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JskosReference"
+            }
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JskosReference"
+            }
+          },
+          "memberSet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JskosReference"
+            },
+            "description": "Direct collection members. Nested collections are references and are not expanded. This representation does not express a semantic ordering of members."
+          }
+        },
+        "additionalProperties": true
+      },
+      "JsonLdGraph": {
+        "type": "object",
+        "required": [
+          "@context",
+          "graph"
+        ],
+        "properties": {
+          "@context": {
+            "type": "object",
+            "description": "JSON-LD context defining graph as @graph, uri as @id and the remaining terms.",
+            "additionalProperties": true
+          },
+          "graph": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "uri"
+              ],
+              "properties": {
+                "uri": {
+                  "type": "string",
+                  "description": "Resource IRI or blank node identifier."
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "JskosReference": {
+        "type": "object",
+        "required": [
+          "uri"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "LanguageLabels": {
+        "type": "object",
+        "description": "One text value per language; und denotes an undetermined language.",
+        "additionalProperties": {
+          "type": "string"
+        }
+      },
+      "LanguageLiteralLists": {
+        "type": "object",
+        "description": "List of text values per language; und denotes an undetermined language.",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "JskosType": {
+        "type": "object",
+        "required": [
+          "@context",
+          "uri",
+          "prefLabel"
+        ],
+        "description": "Description of a SKOS type with Spanish and English labels. Does not contain the type field used by JSKOS resources.",
+        "properties": {
+          "@context": {
+            "type": "string",
+            "example": "https://gbv.github.io/jskos/context.json"
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri"
+          },
+          "prefLabel": {
+            "$ref": "#/components/schemas/LanguageLabels"
+          }
+        },
+        "additionalProperties": true
+      },
+      "JskosStatus": {
+        "type": "object",
+        "required": [
+          "schemes",
+          "top",
+          "concepts",
+          "data",
+          "narrower",
+          "ancestors",
+          "types",
+          "search",
+          "suggest",
+          "config"
+        ],
+        "properties": {
+          "schemes": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/voc."
+          },
+          "top": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/voc/top."
+          },
+          "concepts": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/concepts."
+          },
+          "data": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/data."
+          },
+          "narrower": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/concepts/narrower."
+          },
+          "ancestors": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/concepts/ancestors."
+          },
+          "types": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/types."
+          },
+          "search": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/concepts/search."
+          },
+          "suggest": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of /jskos/concepts/suggest."
+          },
+          "config": {
+            "type": "object",
+            "required": [
+              "title",
+              "readOnly"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "example": "VocLab API"
+              },
+              "readOnly": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "OpenSearchSuggestions": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "description": "Positional array: [query text, titles, descriptions, URIs]. The three lists have the same length. Without matches: [query text, [], [], []]. The OpenAPI 3.0 schema describes possible item types; positional order is specified here. Descriptions may be empty strings.",
+        "items": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "SkosmosVocabularyList": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "vocabularies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "@context": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                },
+                "uri": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "uri",
+                "id",
+                "title"
+              ]
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "vocabularies"
+        ]
+      },
+      "SkosmosVocabularyMetadata": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "defaultLanguage": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "conceptschemes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "@context": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": true
+                },
+                "uri": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "prefLabel": {
+                  "type": "string"
+                },
+                "definition": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "lang": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "value"
+                    ]
+                  }
+                },
+                "scopeNote": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "lang": {
+                        "type": "string"
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "value"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "uri",
+                "type",
+                "prefLabel"
+              ]
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "id",
+          "title",
+          "defaultLanguage",
+          "languages",
+          "conceptschemes"
+        ]
+      },
+      "SkosmosTypes": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "uri": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "uri",
+                "label"
+              ]
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "types"
+        ]
+      },
+      "SkosmosLabels": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "altLabel": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hiddenLabel": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri"
+        ],
+        "description": "One preferred label string and lists of alternative and hidden labels. Fields without values are omitted. Without lang, the first available prefLabel is selected; the response is not a map by language."
+      },
+      "SkosmosConceptSummary": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "hasChildren": {
+            "type": "boolean"
+          },
+          "notation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "label",
+          "hasChildren"
+        ]
+      },
+      "SkosmosRelationItem": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "hasChildren": {
+            "type": "boolean"
+          },
+          "notation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "prefLabel"
+        ]
+      },
+      "SkosmosTopConcepts": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "topconcepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosConceptSummary"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "topconcepts"
+        ]
+      },
+      "SkosmosBroader": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "broader": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosRelationItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "broader"
+        ]
+      },
+      "SkosmosNarrower": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "narrower": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosRelationItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "narrower"
+        ]
+      },
+      "SkosmosRelated": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosRelationItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "related"
+        ]
+      },
+      "SkosmosGroupItem": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasMembers": {
+            "type": "boolean"
+          },
+          "childGroups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "prefLabel",
+          "type",
+          "hasMembers"
+        ]
+      },
+      "SkosmosGroups": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosGroupItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "groups"
+        ]
+      },
+      "SkosmosGroupMembers": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosGroupItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "members"
+        ]
+      },
+      "SkosmosTransitiveItem": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "broader": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narrower": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "prefLabel"
+        ]
+      },
+      "SkosmosBroaderTransitive": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "broaderTransitive": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SkosmosTransitiveItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "broaderTransitive"
+        ],
+        "description": "The dictionary is indexed by URI and includes the selected concept."
+      },
+      "SkosmosNarrowerTransitive": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "narrowerTransitive": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SkosmosTransitiveItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "narrowerTransitive"
+        ],
+        "description": "The dictionary is indexed by URI and includes the selected concept."
+      },
+      "SkosmosHierarchyItem": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "hasChildren": {
+            "type": "boolean"
+          },
+          "notation": {
+            "type": "string"
+          },
+          "top": {
+            "type": "string"
+          },
+          "tops": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "broader": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "narrower": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosConceptSummary"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "prefLabel",
+          "hasChildren"
+        ]
+      },
+      "SkosmosHierarchy": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "broaderTransitive": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SkosmosHierarchyItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "broaderTransitive"
+        ]
+      },
+      "SkosmosSearchItem": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string",
+            "nullable": true
+          },
+          "vocab": {
+            "type": "string"
+          },
+          "altLabel": {
+            "type": "string"
+          },
+          "hiddenLabel": {
+            "type": "string"
+          },
+          "matchedPrefLabel": {
+            "type": "string"
+          },
+          "notation": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "type",
+          "prefLabel",
+          "lang",
+          "vocab"
+        ]
+      },
+      "SkosmosSearch": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosSearchItem"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "results"
+        ]
+      },
+      "SkosmosIndexLetters": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "indexLetters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "indexLetters"
+        ]
+      },
+      "SkosmosIndexEntry": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "altLabel": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "prefLabel",
+          "lang"
+        ]
+      },
+      "SkosmosIndexConcepts": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "indexConcepts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosIndexEntry"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "indexConcepts"
+        ]
+      },
+      "SkosmosClassPartition": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "class": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deprecatedCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "class",
+          "label",
+          "count",
+          "deprecatedCount"
+        ]
+      },
+      "SkosmosSubtypePartition": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deprecatedCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "type",
+          "label",
+          "count",
+          "deprecatedCount"
+        ]
+      },
+      "SkosmosVocabularyStatistics": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "concepts": {
+            "$ref": "#/components/schemas/SkosmosClassPartition"
+          },
+          "conceptGroups": {
+            "$ref": "#/components/schemas/SkosmosClassPartition"
+          },
+          "subTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosSubtypePartition"
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "id",
+          "title",
+          "concepts",
+          "conceptGroups",
+          "subTypes"
+        ]
+      },
+      "SkosmosLabelStatistics": {
+        "type": "object",
+        "properties": {
+          "@context": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": true
+          },
+          "uri": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "language": {
+                  "type": "string"
+                },
+                "literal": {
+                  "type": "string"
+                },
+                "properties": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "property": {
+                        "type": "string"
+                      },
+                      "labels": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": true,
+                    "required": [
+                      "property",
+                      "labels"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "language",
+                "properties"
+              ]
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "@context",
+          "uri",
+          "id",
+          "title",
+          "languages"
+        ]
+      },
+      "SkosmosMappingItem": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "notation": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prefLabel": {
+            "type": "string"
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "memberSet": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/JskosReference"
+                }
+              }
+            },
+            "additionalProperties": true,
+            "required": [
+              "memberSet"
+            ]
+          },
+          "to": {
+            "type": "object",
+            "properties": {
+              "memberSet": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "uri": {
+                      "type": "string"
+                    },
+                    "prefLabel": {
+                      "$ref": "#/components/schemas/LanguageLabels"
+                    },
+                    "notation": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": true,
+                  "required": [
+                    "uri"
+                  ]
+                }
+              }
+            },
+            "additionalProperties": true,
+            "required": [
+              "memberSet"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "hrefLink": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "vocabName": {
+            "type": "string"
+          },
+          "typeLabel": {
+            "type": "string"
+          },
+          "fromScheme": {
+            "$ref": "#/components/schemas/JskosReference"
+          },
+          "toScheme": {
+            "$ref": "#/components/schemas/JskosReference"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "uri",
+          "notation",
+          "type",
+          "prefLabel",
+          "from",
+          "to",
+          "description",
+          "hrefLink",
+          "lang",
+          "vocabName",
+          "typeLabel",
+          "fromScheme"
+        ]
+      },
+      "SkosmosMappings": {
+        "type": "object",
+        "properties": {
+          "mappings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkosmosMappingItem"
+            }
+          },
+          "graph": {
+            "type": "string",
+            "description": "JSON-LD graph serialized as a JSON string. Use JSON.parse(response.graph) to process it as an object."
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "mappings",
+          "graph"
+        ]
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Required parameters are missing, empty or incorrectly formatted.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "MethodNotAllowed": {
+        "description": "Method not allowed. Query operations use GET; OPTIONS is available for CORS.",
+        "headers": {
+          "Allow": {
+            "schema": {
+              "type": "string"
+            },
+            "example": "GET, OPTIONS"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InternalError": {
+        "description": "The query could not be completed because of an internal error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "AmbiguousUri": {
+        "description": "The selected or matching URI has multiple public representations. Select a vocabulary using alias.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "VocabularyNotFound": {
+        "description": "The supplied alias does not identify a public, valid vocabulary.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UnsupportedSuggestionFormat": {
+        "description": "Unsupported suggestion format. Supported formats are opensearch and jskos.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/UnsupportedFormat"
+            },
+            "example": {
+              "message": "Unsupported suggestion format.",
+              "supportedFormats": [
+                "opensearch",
+                "jskos"
+              ]
+            }
+          }
+        }
+      },
+      "SkosmosNotFound": {
+        "description": "Public, valid vocabulary not found, concept or collection absent, or requested scheme not belonging to the vocabulary.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Alias": {
+        "name": "alias",
+        "in": "query",
+        "required": false,
+        "description": "Additional VocLab selector to restrict the query to one vocabulary or resolve ambiguous URIs. Normalized to lowercase. Omit it to avoid restricting by alias; an empty value is not accepted. Each operation describes the behavior of an alias without matches.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "example": "unescothes"
+      },
+      "OptionalSchemeUris": {
+        "name": "uri",
+        "in": "query",
+        "required": false,
+        "description": "Base URIs of one or more schemes, separated with |. Leading and trailing whitespace and duplicates are removed. If supplied, must contain at least one non-empty URI.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/"
+      },
+      "RequiredSchemeUri": {
+        "name": "uri",
+        "in": "query",
+        "required": true,
+        "description": "Base URI of exactly one scheme, not the code of the ConceptScheme row. Required even when alias is supplied.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/"
+      },
+      "RequiredConceptUri": {
+        "name": "uri",
+        "in": "query",
+        "required": true,
+        "description": "URI of exactly one concept. Multiple distinct URIs are not accepted for this operation.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/concept6096"
+      },
+      "ConceptUris": {
+        "name": "uri",
+        "in": "query",
+        "required": false,
+        "description": "Concept URIs separated with |. If supplied, must contain at least one non-empty URI. Combined with voc and alias by intersection.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/concept6096"
+      },
+      "ConceptSchemes": {
+        "name": "voc",
+        "in": "query",
+        "required": false,
+        "description": "Scheme base URIs separated with |, not aliases. Cannot be empty if supplied. Without uri, selects all concepts in those schemes.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/"
+      },
+      "Limit100": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Page size. Default: 100. Maximum: 10000. 0 returns [] while preserving X-Total-Count. Use unsigned decimal digits without leading zeros, except 0 itself.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 100
+        },
+        "example": 5
+      },
+      "Limit500": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Page size. Default: 500. Maximum: 10000. 0 returns [] while preserving X-Total-Count. Use unsigned decimal digits without leading zeros, except 0 itself.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 500
+        },
+        "example": 5
+      },
+      "Limit10000": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Page size. Default and maximum: 10000. 0 returns [] while preserving X-Total-Count. Use unsigned decimal digits without leading zeros, except 0 itself.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 10000
+        },
+        "example": 5
+      },
+      "SearchLimit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Page size. Default: 100. Search and suggestions do not apply the additional 10000 limit used by other operations; the value must fit in a PHP integer. 0 returns an empty page. Use unsigned decimal digits without leading zeros, except 0 itself.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 100
+        },
+        "example": 5
+      },
+      "Offset": {
+        "name": "offset",
+        "in": "query",
+        "required": false,
+        "description": "Results to skip before forming the page. Default: 0. An offset equal to or above the total returns an empty page. Use unsigned decimal digits without leading zeros, except 0 itself; the value must fit in a PHP integer.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      },
+      "SearchText": {
+        "name": "search",
+        "in": "query",
+        "required": true,
+        "description": "Non-empty UTF-8 text. Search is case-insensitive and implicitly appends *: Educa finds labels beginning with Educa. * also works as a wildcard within the text. All available languages are searched.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "Educación"
+      },
+      "SearchSchemes": {
+        "name": "voc",
+        "in": "query",
+        "required": false,
+        "description": "Scheme base URIs separated with |, not aliases. In search and suggestions, omitted or empty means unrestricted.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/"
+      },
+      "SearchTypes": {
+        "name": "type",
+        "in": "query",
+        "required": false,
+        "description": "Types separated with |. Only concepts are searched. The filter must include skos:Concept or its full URI; otherwise there are no matches. Omitted or empty means no additional restriction.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "http://www.w3.org/2004/02/skos/core#Concept"
+      },
+      "SearchUse": {
+        "name": "use",
+        "in": "query",
+        "required": false,
+        "description": "Search fields: label includes prefLabel, altLabel and hiddenLabel; notation searches notations. Values can be combined with a comma. Default: notation,label.",
+        "schema": {
+          "type": "string",
+          "default": "notation,label"
+        },
+        "example": "label"
+      },
+      "SuggestionFormat": {
+        "name": "format",
+        "in": "query",
+        "required": false,
+        "description": "opensearch returns four positions: query text, titles, descriptions and URIs. jskos returns an array of JSKOS concepts. Does not negotiate the format through Accept.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "opensearch",
+            "jskos"
+          ],
+          "default": "opensearch"
+        }
+      },
+      "SuggestionLanguages": {
+        "name": "language",
+        "in": "query",
+        "required": false,
+        "description": "Languages in priority order, separated with commas, for example es,en. Affects OpenSearch titles and descriptions, does not filter matches and does not reduce labels with format=jskos. If omitted or empty, uses the language order configured for each vocabulary. Missing literals in preferred languages fall back to other available languages.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "es,en"
+      },
+      "SkosmosVocid": {
+        "name": "vocid",
+        "in": "path",
+        "required": true,
+        "description": "Alias of a public, valid vocabulary in VocLab, not the scheme URI. Normalized to lowercase.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "example": "unescothes"
+      },
+      "SkosmosRequiredLang": {
+        "name": "lang",
+        "in": "query",
+        "required": true,
+        "description": "Requested label language. Required for the catalogue and global type query. Must be a non-empty language tag.",
+        "schema": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+        },
+        "example": "es"
+      },
+      "SkosmosVocabularyLang": {
+        "name": "lang",
+        "in": "query",
+        "required": false,
+        "description": "Presentation language. If omitted, uses the first language configured for the vocabulary, or en when none is configured. Must be a non-empty tag. Navigation labels may fall back to another language; each item's JSON-LD context preserves its actual language.",
+        "schema": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+        },
+        "example": "es"
+      },
+      "SkosmosLabelLang": {
+        "name": "lang",
+        "in": "query",
+        "required": false,
+        "description": "Label language filter: matches the supplied tag or its regional variants. Without this parameter, considers all languages. Does not fall back to another language. If no labels match, the response retains uri and @context without those label fields. Cannot be empty.",
+        "schema": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+        },
+        "example": "es"
+      },
+      "SkosmosConceptUri": {
+        "name": "uri",
+        "in": "query",
+        "required": true,
+        "description": "URI of exactly one concept.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/concept6096"
+      },
+      "SkosmosCollectionUri": {
+        "name": "uri",
+        "in": "query",
+        "required": true,
+        "description": "URI of exactly one collection.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/mt3.05"
+      },
+      "SkosmosTopScheme": {
+        "name": "scheme",
+        "in": "query",
+        "required": false,
+        "description": "Base URI of this vocabulary's scheme. If omitted, uses its canonical scheme. If supplied, must contain exactly one non-empty URI matching the base URI; a different URI produces 404.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "http://vocabularies.unesco.org/thesaurus/"
+      },
+      "SkosmosQuery": {
+        "name": "query",
+        "in": "query",
+        "required": true,
+        "description": "Non-empty UTF-8 text. Case-insensitive matching applies to the whole text. * represents zero or more characters. For prefix search use Educa*; for a match anywhere use *educa*. Unlike JSKOS, no wildcard is added automatically.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "Educación"
+      },
+      "SkosmosSearchLang": {
+        "name": "lang",
+        "in": "query",
+        "required": false,
+        "description": "Restricts the language of labels being searched, including regional variants. If omitted, searches all languages. This is not the preferred display language for prefLabel: use labellang for that. Cannot be empty if supplied.",
+        "schema": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+        },
+        "example": "es"
+      },
+      "SkosmosLabelLanguage": {
+        "name": "labellang",
+        "in": "query",
+        "required": false,
+        "description": "Preferred language for displaying prefLabel, with fallback if unavailable. Does not filter the search. If omitted, presentation is derived from the matching label. Cannot be empty if supplied.",
+        "schema": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+        }
+      },
+      "SkosmosMaxHits": {
+        "name": "maxhits",
+        "in": "query",
+        "required": false,
+        "description": "Maximum results in the page. Default 0: returns all remaining results after offset, not an empty page. Must fit in a PHP integer, without a sign or leading zeros except 0 itself.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "example": 5
+      },
+      "SkosmosUnique": {
+        "name": "unique",
+        "in": "query",
+        "required": false,
+        "description": "1 or true returns one match per resource and vocabulary, prioritizing prefLabel, then altLabel, then hiddenLabel. 0 or false retains label-level matches. Deduplication takes place before counting and pagination. These values are accepted case-insensitively.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "false",
+            "true"
+          ],
+          "default": "0"
+        },
+        "example": "1"
+      },
+      "SkosmosSearchVocab": {
+        "name": "vocab",
+        "in": "query",
+        "required": false,
+        "description": "Vocabulary aliases separated with spaces, not base URIs. Combined with other filters and with the route vocabulary, if present. Omitted or empty means no additional restriction.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SkosmosSearchType": {
+        "name": "type",
+        "in": "query",
+        "required": false,
+        "description": "Types separated with spaces. Accepts skos:Concept, skos:Collection or their full URIs. Only concepts and collections can match. Omitted or empty means no additional restriction.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SkosmosSearchParent": {
+        "name": "parent",
+        "in": "query",
+        "required": false,
+        "description": "URI of a concept whose descendants are included, traversing all branches and excluding the starting concept. An absent resource or a resource of another type produces no matches. Omitted or empty means unrestricted.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SkosmosSearchGroup": {
+        "name": "group",
+        "in": "query",
+        "required": false,
+        "description": "URI of a collection. Restricts matches to its direct members without expanding nested collections. If parent is also supplied, both sets are intersected. Omitted or empty means unrestricted.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SkosmosIndexLetter": {
+        "name": "letter",
+        "in": "path",
+        "required": true,
+        "description": "Index group: a letter, 0-9 for digits or !* for other symbols. Prefer a value returned in indexLetters. Normalized to uppercase; accented letters are not automatically grouped with their unaccented base.",
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": "A"
+      },
+      "SkosmosIndexLimit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Maximum index entries. Default 0: returns all remaining entries after offset, not an empty page. Must fit in a PHP integer, without a sign or leading zeros except 0 itself.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "example": 5
+      },
+      "SkosmosContentLanguage": {
+        "name": "clang",
+        "in": "query",
+        "required": false,
+        "description": "Preferred language for mapping target labels. Defaults to lang; supports fallback and does not filter mappings.",
+        "schema": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+        },
+        "example": "es"
+      },
+      "SkosmosExternal": {
+        "name": "external",
+        "in": "query",
+        "required": false,
+        "description": "true or 1 allows target metadata to be completed using other public, valid vocabularies in this installation. false or 0 uses only the source vocabulary. Does not send HTTP requests to external services or remove target URIs without metadata.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "false",
+            "true"
+          ],
+          "default": "true"
+        }
+      }
+    },
+    "headers": {
+      "TotalBeforePagination": {
+        "description": "Total selected results before limit and offset, including when limit=0 or the page is empty.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "ReturnedItems": {
+        "description": "Number of returned items; this operation is not paginated.",
+        "schema": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -17,11 +17,19 @@
 	const ALL_LANGUAGES = '__all__';
 	const routing = data.routing;
 
-	const defaultCode =
-		data.concepts[0]
-		?? data.collections[0]
-		?? Object.keys(data.resources)[0]
-		?? null;
+	// Reserve a viewer-only identifier without colliding with stored codes.
+	let schemeViewerCode = '__voclab_scheme__';
+
+	while (
+		Object.prototype.hasOwnProperty.call(
+			data.resources,
+			schemeViewerCode
+		)
+	) {
+		schemeViewerCode += '_';
+	}
+	
+	const defaultCode = schemeViewerCode;
 
 	const initialCode =
 		routing.initial_code
@@ -91,6 +99,9 @@
 	 * Returns a resource object by its local code.
 	 */
 	function getResource(code) {
+		if (code === schemeViewerCode) {
+			return data.scheme || null;
+		}
 
 		if (
 			code === null
@@ -256,15 +267,19 @@
 	 * Builds the URL of a vocabulary resource.
 	 */
 	function buildResourceUrl(code) {
+		// The vocabulary landing URL identifies the scheme's viewer page.
+		if (code === schemeViewerCode) {
+			return routing.clean_urls
+				? routing.vocabulary_url
+				: routing.legacy_url;
+		}
 
 		if (routing.clean_urls) {
-
 			return routing.vocabulary_url
 				+ '/'
 				+ encodeResourceCode(code);
 		}
 
-		// Preserve legacy URLs until URL rewriting is enabled.
 		const url = new URL(
 			routing.legacy_url,
 			window.location.origin
@@ -790,11 +805,169 @@
 
 
 
+	/**
+	 * Renders the resource URI and an accessible copy button.
+	 */
+	function renderResourceUri(resource) {
+		let html = '<div class="mb-3">';
+
+		html += '<strong>' + escapeHtml(tr('uri')) + ':</strong> ';
+		html += '<span class="uri d-inline align-middle">';
+		html += escapeHtml(resource.uri);
+		html += '</span> ';
+
+		html += '<button type="button"';
+		html += ' class="btn btn-link btn-sm border-0 text-secondary text-decoration-none align-middle ms-3"';
+		html += ' id="vocabulary-copy-uri"';
+		html += ' title="' + escapeHtml(tr('copy_resource_uri')) + '"';
+		html += ' aria-label="' + escapeHtml(tr('copy_resource_uri')) + '">';
+		html += '<span aria-hidden="true">⧉</span>';
+		html += '</button>';
+
+		html += '<span id="vocabulary-copy-uri-status"';
+		html += ' class="small ms-2" role="status" aria-live="polite">';
+		html += '</span>';
+
+		html += '</div>';
+
+		return html;
+	}
+
+
+	/**
+	 * Copies the exact resource URI without navigating away.
+	 */
+	function bindResourceUriCopy(resource) {
+		const button = rightPanel.querySelector('#vocabulary-copy-uri');
+		const status = rightPanel.querySelector(
+			'#vocabulary-copy-uri-status'
+		);
+
+		if (!button || !status) {
+			return;
+		}
+
+		button.addEventListener('click', async function () {
+			button.disabled = true;
+			status.textContent = '';
+
+			try {
+				if (!navigator.clipboard?.writeText) {
+					throw new Error('Clipboard API is unavailable.');
+				}
+
+				await navigator.clipboard.writeText(
+					String(resource.uri)
+				);
+
+				status.textContent = tr('resource_uri_copied');
+
+			} catch (error) {
+				status.textContent = tr('resource_uri_copy_failed');
+
+			} finally {
+				button.disabled = false;
+			}
+		});
+	}
+
+
+	/**
+	 * Renders the scheme label and link on the same line.
+	 */
+	function renderSchemeLink() {
+		return '<p><strong>'
+			+ escapeHtml(tr('viewer_scheme'))
+			+ ':</strong> '
+			+ '<a class="resource-link d-inline" href="'
+			+ escapeHtml(buildResourceUrl(schemeViewerCode))
+			+ '" data-code="'
+			+ escapeHtml(schemeViewerCode)
+			+ '">'
+			+ escapeHtml(data.base_uri)
+			+ '</a></p>';
+	}
+
+
+	/**
+	 * Refreshes the scheme description after the shared model changes.
+	 */
+	function refreshViewerScheme() {
+		let explicitScheme = null;
+
+		for (const resource of Object.values(data.resources || {})) {
+			if (resource.resource_type === 'conceptscheme') {
+				explicitScheme = resource;
+				break;
+			}
+		}
+
+		const scheme = explicitScheme
+			? JSON.parse(JSON.stringify(explicitScheme))
+			: {
+				resource_type: 'conceptscheme',
+				code: null,
+				prefLabel: {},
+				altLabel: {},
+				hiddenLabel: {},
+				notation: {},
+				definition: {},
+				scopeNote: {},
+				broader: [],
+				narrower: [],
+				related: [],
+				memberOf: [],
+				members: [],
+				otherProperties: []
+			};
+
+		scheme.uri = String(data.base_uri || '').trim();
+
+		const hasValues = function (valuesByLanguage) {
+			return Object.values(valuesByLanguage || {}).some(
+				values => values.some(
+					value => String(value ?? '').trim() !== ''
+				)
+			);
+		};
+
+		if (!hasValues(scheme.prefLabel)) {
+			scheme.prefLabel = {
+				'': [String(data.title || data.base_uri || '')]
+			};
+		}
+
+		const description = String(data.description || '').trim();
+
+		if (!hasValues(scheme.definition) && description !== '') {
+			scheme.definition = {
+				'': [description]
+			};
+		}
+
+		data.scheme = scheme;
+		data.scheme_code = explicitScheme
+			? String(explicitScheme.code)
+			: null;
+
+		if (explicitScheme) {
+			data.resources[data.scheme_code] = scheme;
+		}
+	}
+
 
     /**
-     * Renders the selected resource and its permitted editing action.
+     * Renders a concept, collection or concept scheme.
      */
     function renderResourceDetail(code) {
+        if (
+            code === schemeViewerCode
+            || getResource(code)?.resource_type === 'conceptscheme'
+        ) {
+            renderSchemeDetail();
+            return;
+        }
+
         const resource = getResource(code);
 
         if (!resource) {
@@ -832,9 +1005,14 @@
         html += '<p><strong>' + escapeHtml(tr('type')) + ':</strong> '
             + escapeHtml(resource.resource_type) + '</p>';
 
-        html += '<p><strong>' + escapeHtml(tr('uri'))
-            + ':</strong><br><span class="uri">'
-            + escapeHtml(resource.uri) + '</span></p>';
+        html += renderResourceUri(resource);
+
+        if (
+            resource.resource_type === 'concept'
+            || resource.resource_type === 'collection'
+        ) {
+            html += renderSchemeLink();
+        }
 
         html += renderLabelSection(tr('preferred_labels'), resource.prefLabel);
         html += renderLabelSection(tr('alternative_labels'), resource.altLabel);
@@ -882,25 +1060,157 @@
         html += renderOtherPropertiesSection(resource);
 
         rightPanel.innerHTML = html;
+
         bindResourceLinks(rightPanel);
+        bindResourceUriCopy(resource);
 
         if (canEdit) {
-            const editButton = document.getElementById(
-                'vocabulary-resource-edit-button'
+            const editButton = rightPanel.querySelector(
+                '#vocabulary-resource-edit-button'
             );
 
-            // Bootstrap provides this button as the modal opening trigger.
             editButton.dataset.resourceCode = String(code);
             editButton.dataset.resourceLabel = getBestLabel(code);
-		}
+        }
 
-        // Reset the actual scrollable container.
         const scrollContainer = rightContainer.querySelector('.card-body');
 
         if (scrollContainer) {
             scrollContainer.scrollTop = 0;
         }
     }
+
+
+	/**
+	 * Renders the scheme and enables editing of an explicit scheme row.
+	 */
+	function renderSchemeDetail() {
+		const scheme = data.scheme;
+
+		if (!scheme) {
+			return;
+		}
+
+		selectedCode = schemeViewerCode;
+
+		let title = '';
+
+		for (const language of [
+			currentLanguage,
+			...(data.available_languages || []),
+			...Object.keys(scheme.prefLabel || {})
+		]) {
+			const values = scheme.prefLabel?.[language] || [];
+
+			title = values.find(
+				value => String(value ?? '').trim() !== ''
+			) || '';
+
+			if (title !== '') {
+				break;
+			}
+		}
+
+		title = title || data.title || data.base_uri;
+
+		const editorModal = document.getElementById(
+			'vocabulary-resource-editor-modal'
+		);
+
+		const schemeCode = data.scheme_code;
+
+		const canEdit =
+			data.permissions?.can_edit === true
+			&& editorModal !== null
+			&& schemeCode !== null
+			&& schemeCode !== undefined
+			&& Object.prototype.hasOwnProperty.call(
+				data.resources,
+				schemeCode
+			);
+
+		let html = '';
+
+		html += '<div class="d-flex justify-content-between';
+		html += ' align-items-start gap-3 mb-2">';
+		html += '<h3 class="mb-0">' + escapeHtml(title) + '</h3>';
+
+		if (canEdit) {
+			html += '<button type="button"';
+			html += ' class="btn btn-outline-primary btn-sm flex-shrink-0"';
+			html += ' id="vocabulary-resource-edit-button"';
+			html += ' data-bs-toggle="modal"';
+			html += ' data-bs-target="#vocabulary-resource-editor-modal">';
+			html += escapeHtml(tr('resource_editor_edit'));
+			html += '</button>';
+		}
+
+		html += '</div>';
+
+		html += '<p><strong>' + escapeHtml(tr('type'));
+		html += ':</strong> conceptscheme</p>';
+
+		html += renderResourceUri(scheme);
+
+		html += renderLabelSection(
+			tr('preferred_labels'),
+			scheme.prefLabel
+		);
+
+		html += renderLabelSection(
+			tr('alternative_labels'),
+			scheme.altLabel
+		);
+
+		html += renderLabelSection(
+			tr('hidden_labels'),
+			scheme.hiddenLabel
+		);
+
+		html += renderLabelSection(
+			tr('notation'),
+			scheme.notation
+		);
+
+		html += renderLabelSection(
+			tr('definition'),
+			scheme.definition
+		);
+
+		html += renderLabelSection(
+			tr('scope_note'),
+			scheme.scopeNote
+		);
+
+		html += renderMappingSection(scheme);
+		html += renderOtherPropertiesSection(scheme);
+
+		html += renderRelationSection(
+			tr('viewer_top_concepts'),
+			data.hierarchy_roots || []
+		);
+
+		rightPanel.innerHTML = html;
+
+		bindResourceLinks(rightPanel);
+		bindResourceUriCopy(scheme);
+
+		if (canEdit) {
+			const editButton = rightPanel.querySelector(
+				'#vocabulary-resource-edit-button'
+			);
+
+			// Edit the stored row, not the viewer-only identifier.
+			editButton.dataset.resourceCode = String(schemeCode);
+			editButton.dataset.resourceLabel = String(title);
+		}
+
+		const scrollContainer = rightContainer.querySelector('.card-body');
+
+		if (scrollContainer) {
+			scrollContainer.scrollTop = 0;
+		}
+	}
 
 
 	/**
@@ -1107,33 +1417,30 @@
 	 * Renders a multilingual label or note section for the selected resource.
 	 */
 	function renderLabelSection(title, labels) {
-		let total = 0;
-		let html = '<div class="detail-section">';
-		html += '<h4>' + escapeHtml(title) + '</h4>';
+		let items = '';
 
-		if (!labels) {
-			html += '<p><em>' + escapeHtml(tr('no_data')) + '</em></p></div>';
-			return html;
-		}
+		for (const language of Object.keys(labels || {})) {
+			for (const value of labels[language] || []) {
+				if (String(value ?? '').trim() === '') {
+					continue;
+				}
 
-		html += '<ul>';
-
-		for (const language of Object.keys(labels)) {
-			for (const value of labels[language]) {
-				total++;
-				html += '<li>' + escapeHtml(value) + ' (' + escapeHtml(language || tr('without_language')) + ')</li>';
+				items += '<li>'
+					+ escapeHtml(value)
+					+ ' ('
+					+ escapeHtml(language || tr('without_language'))
+					+ ')</li>';
 			}
 		}
 
-		html += '</ul>';
-
-		if (total === 0) {
-			html = '<div class="detail-section"><h4>' + escapeHtml(title) + '</h4><p><em>' + escapeHtml(tr('no_data')) + '</em></p>';
+		if (items === '') {
+			return '';
 		}
 
-		html += '</div>';
-
-		return html;
+		return '<div class="detail-section">'
+			+ '<h4>' + escapeHtml(title) + '</h4>'
+			+ '<ul>' + items + '</ul>'
+			+ '</div>';
 	}
 
 
@@ -1141,25 +1448,28 @@
 	 * Renders a section containing internal vocabulary relationships.
 	 */
 	function renderRelationSection(title, codes) {
-		let html = '<div class="detail-section">';
-		html += '<h4>' + escapeHtml(title) + '</h4>';
+		const validCodes = (codes || []).filter(
+			code => getResource(code) != null
+		);
 
-		if (!codes || codes.length === 0) {
-			html += '<p><em>' + escapeHtml(tr('no_data')) + '</em></p></div>';
-			return html;
+		if (validCodes.length === 0) {
+			return '';
 		}
 
 		const order = getResourceOrder();
-		const sortedCodes = sortResourceCodes(codes, order);
+		const sortedCodes = sortResourceCodes(validCodes, order);
 
+		let html = '<div class="detail-section">';
+		html += '<h4>' + escapeHtml(title) + '</h4>';
 		html += '<ul>';
 
 		for (const code of sortedCodes) {
-			html += '<li>' + resourceLink(code, order === 'notation') + '</li>';
+			html += '<li>'
+				+ resourceLink(code, order === 'notation')
+				+ '</li>';
 		}
 
-		html += '</ul>';
-		html += '</div>';
+		html += '</ul></div>';
 
 		return html;
 	}
@@ -1211,27 +1521,29 @@
 	 * Renders a section containing external URI or mapping links.
 	 */
 	function renderExternalLinkSection(title, values) {
-		let html = '<div class="detail-section">';
+		const nonEmptyValues = (values || []).filter(
+			value => String(value ?? '').trim() !== ''
+		);
 
-		html += '<h4>' + escapeHtml(title) + '</h4>';
-
-		if (!values || values.length === 0) {
-			html += '<p><em>' + escapeHtml(tr('no_data')) + '</em></p>';
-			html += '</div>';
-
-			return html;
+		if (nonEmptyValues.length === 0) {
+			return '';
 		}
 
+		let html = '<div class="detail-section">';
+		html += '<h4>' + escapeHtml(title) + '</h4>';
 		html += '<ul>';
 
-		for (const value of values) {
+		for (const value of nonEmptyValues) {
 			html += '<li>';
 
 			if (isHttpUri(value)) {
-				html += '<a href="' + escapeHtml(value) + '" target="_blank" rel="noopener noreferrer">';
-				html += escapeHtml(value) + ' <span aria-hidden="true">↗</span>';
-				html += '<span class="visually-hidden"> ' + escapeHtml(tr('opens_new_window')) + '</span>';
-				html += '</a>';
+				html += '<a href="' + escapeHtml(value) + '"';
+				html += ' target="_blank" rel="noopener noreferrer">';
+				html += escapeHtml(value);
+				html += ' <span aria-hidden="true">↗</span>';
+				html += '<span class="visually-hidden"> ';
+				html += escapeHtml(tr('opens_new_window'));
+				html += '</span></a>';
 			} else {
 				html += escapeHtml(value);
 			}
@@ -1239,8 +1551,7 @@
 			html += '</li>';
 		}
 
-		html += '</ul>';
-		html += '</div>';
+		html += '</ul></div>';
 
 		return html;
 	}
@@ -1591,6 +1902,68 @@
 
 
 	/**
+	 * Initializes tooltips for navigation icons rendered by PHP.
+	 */
+	function initNavigationTooltips() {
+		const navigation = document.querySelector(
+			'.voclab-left .tabs'
+		);
+
+		const Tooltip = window.bootstrap?.Tooltip;
+
+		if (!navigation || !Tooltip) {
+			return;
+		}
+
+		navigation.querySelectorAll('.tab-button').forEach(
+			function (button) {
+				if (button.dataset.voclabTooltipReady === 'true') {
+					return;
+				}
+
+				const label =
+					button.getAttribute('aria-label')
+					|| button.textContent.trim();
+
+				if (!label) {
+					return;
+				}
+
+				const tooltip = Tooltip.getOrCreateInstance(
+					button,
+					{
+						title: label,
+						container: 'body',
+						placement: 'bottom',
+						trigger: 'hover focus',
+						html: false,
+						delay: {
+							show: 200,
+							hide: 0
+						}
+					}
+				);
+
+				button.addEventListener('click', function () {
+					tooltip.hide();
+				});
+
+				button.addEventListener(
+					'keydown',
+					function (event) {
+						if (event.key === 'Escape') {
+							tooltip.hide();
+						}
+					}
+				);
+
+				button.dataset.voclabTooltipReady = 'true';
+			}
+		);
+	}
+
+
+	/**
 	 * Initializes the vocabulary viewer, binds the sort switch
 	 * and renders the initial resource.
 	 */
@@ -1598,23 +1971,35 @@
 
 		renderLanguageOptions();
 		bindTabs();
+		initNavigationTooltips();
 
 		const resourceOrder = document.getElementById('resource_order');
 
 		resourceOrder?.addEventListener('change', function () {
+			const scrollContainer = rightContainer.querySelector(
+				'.card-body'
+			);
+
+			const previousScrollTop = scrollContainer?.scrollTop ?? 0;
+			const previousScrollLeft = scrollContainer?.scrollLeft ?? 0;
 
 			if (currentView === 'hierarchy') {
-
 				renderHierarchy();
-
 			} else if (currentView === 'groups') {
-
 				renderGroups();
 			}
 
-			if (selectedCode && !rightPanel.querySelector('.search-results')) {
-
+			if (
+				selectedCode
+				&& !rightPanel.querySelector('.search-results')
+			) {
 				renderResourceDetail(selectedCode);
+			}
+
+			// Restore the position before the browser repaints the panel.
+			if (scrollContainer) {
+				scrollContainer.scrollTop = previousScrollTop;
+				scrollContainer.scrollLeft = previousScrollLeft;
 			}
 		});
 
@@ -1748,6 +2133,8 @@
         data.hierarchy_roots = model.hierarchy_roots;
         data.namespaces = model.namespaces || {};
         data.display_language = currentLanguage;
+
+        refreshViewerScheme();
 
         selectedCode = code;
         routing.initial_code = code;

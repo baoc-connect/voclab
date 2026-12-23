@@ -54,6 +54,7 @@ The user interface is available in English and Spanish, independently of the lan
 - Hierarchical navigation.
 - Collection-based browsing.
 - Detailed resource records.
+- Concept scheme record as the vocabulary entry point, displaying its metadata and top concepts.
 - Tabular display of additional RDF properties, with abbreviated IRIs and nested blank-node descriptions.
 - Vocabulary content search.
 - Interactive graph visualization.
@@ -68,6 +69,9 @@ The user interface is available in English and Spanish, independently of the lan
 - Automatically generate complementary SKOS properties and inverse hierarchical relationships.
 - Establish mappings to other knowledge organization systems.
 - Publish validated vocabularies for public browsing and downloading without authentication.
+- Read-only interfaces implementing subsets of the JSKOS and Skosmos APIs.
+- API access to resources, search, navigation, collections, statistics and mappings.
+- Interactive Swagger UI documentation and OpenAPI definitions.
 
 ### User and vocabulary management
 
@@ -77,7 +81,24 @@ The user interface is available in English and Spanish, independently of the lan
 - Vocabulary access permissions.
 - Public and private vocabularies.
 - Email-based password recovery.
+- Personal profile for updating full name, email address, preferred language and password.
 - Extensible multilingual user interface.
+
+## Read-only API
+
+VocLab provides two query interfaces: a subset of the JSKOS API under `/api/jskos/` and a subset of the Skosmos API under `/api/skosmos/`.
+
+The interfaces offer 36 operations: 11 JSKOS and 25 Skosmos operations. They support vocabulary discovery, resource retrieval, labels and relationships, hierarchy and collection navigation, search, alphabetical indexes, statistics and mappings.
+
+The API provides unauthenticated access only to public vocabularies that have passed validation. It does not support creating, editing or deleting vocabularies.
+
+JSKOS operations return JSON using the structures defined for each operation, including JSKOS resources and OpenSearch suggestions. Skosmos RDF data operations support JSON-LD, Turtle and RDF/XML; other operations have defined JSON or JSON-LD response formats.
+
+Each installation provides interactive documentation at `/api/docs/`, where parameters can be explored and requests executed. These paths are relative to the VocLab installation root.
+
+Documentation follows the selected interface language when a matching translation exists and falls back to English otherwise. Additional translations can be provided through `docs/api/openapi.{language}.json` files; the main English definition is stored in `docs/api/openapi.json`.
+
+[Explore the interactive documentation on the demonstration instance](https://gicd4.atica.um.es/voclab/api/docs/).
 
 ## Data model and standards
 
@@ -124,9 +145,11 @@ The recommended environment for a new installation is:
 | Web server | Apache HTTP Server 2.4 |
 | Application environment | PHP 8.4 |
 | Database | MySQL 8.4 LTS |
-| PHP extensions | PDO MySQL, XMLReader and DOM |
+| PHP extensions | PDO MySQL, XMLReader, DOM and mbstring |
 | Secure access | HTTPS |
 | Email service | Postfix or another sendmail-compatible mail transfer agent |
+
+The PHP `intl` extension is optional: it enables language-aware collation and localized language names in operations that use these features.
 
 All required third-party application libraries are included in the distribution.
 
@@ -159,6 +182,7 @@ The documentation is available in English and Spanish.
 |---|---|---|
 | User guide | [User Guide](docs/user-guide.en.md) | [Manual de usuario](docs/user-guide.es.md) |
 | Installation and administration | [Installation and Administration Manual](docs/installation-admin.en.md) | [Manual de instalación y administración](docs/installation-admin.es.md) |
+| API reference | [OpenAPI in English](docs/api/openapi.json) | [OpenAPI en español](docs/api/openapi.es.json) |
 
 The user guide describes the VocLab data model, vocabulary creation, editing, validation, browsing, visualization and export.
 
@@ -194,6 +218,8 @@ The following third-party libraries are included in the distribution:
 | [D3.js](https://d3js.org/) | Graph and data visualization |
 | [PHPMailer](https://github.com/PHPMailer/PHPMailer) | Email delivery |
 | [HARDf](https://github.com/pietercolpaert/hardf) | RDF parsing |
+| [Tabler Icons](https://tabler.io/icons) | Locally embedded SVG icons for browsing views |
+| [Swagger UI](https://github.com/swagger-api/swagger-ui) | Interactive API documentation generated from OpenAPI |
 
 The bundled version of HARDf includes modifications and a custom RDF/XML parser developed for VocLab.
 

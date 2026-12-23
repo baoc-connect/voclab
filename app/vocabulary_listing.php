@@ -306,8 +306,6 @@ function render_vocabulary_listing_actions(
 
     $alias = $vocabulary['alias'];
 
-    $is_valid = ($vocabulary['validation_status'] ?? '') === 'valid';
-
     // The managed listing contains only vocabularies that
     // administrators, owners or collaborators can edit.
     $can_edit = true;
@@ -318,13 +316,6 @@ function render_vocabulary_listing_actions(
     ?>
 
     <div class="d-flex flex-wrap gap-1">
-
-        <a
-            href="<?= vocabulary_browse_url_html($id, $alias) ?>"
-            class="btn btn-sm <?= $is_valid ? 'btn-primary' : 'btn-warning' ?>"
-        >
-            <?= e($is_valid ? 'view' : 'review') ?>
-        </a>
 
         <?php if ($can_edit): ?>
 

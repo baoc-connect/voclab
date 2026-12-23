@@ -70,14 +70,18 @@ The web browser provides the browsing and editing interface. PHP implements the 
 |---|---|
 | Bootstrap | Responsive design and user interface components. |
 | Bootstrap Icons | Icons for buttons, menus and other visual elements. |
+| Tabler Icons | Locally embedded SVG icons for vocabulary browsing controls. |
 | Tabulator | Displaying and editing tabular data. |
 | D3.js | Visualization of structures and relationships. |
 | PHPMailer | Sending emails. |
-| HARDf | Parsing Turtle and N-Triples. The bundled version includes a custom-developed RDF/XML parser that uses the PHP XMLReader and DOM extensions. |
+| HARDf | Parsing Turtle and N-Triples. The bundled version includes an RDF/XML parser developed for VocLab using XMLReader and DOM. |
+| Swagger UI | Interactive API documentation generated from OpenAPI definitions. |
 
-These libraries are bundled with the distribution in `assets/vendor/`. VocLab can therefore be installed directly from the distributed files without running Composer or npm or relying on a CDN.
+Dependencies are included in the distribution. Installation does not require Composer, npm or a compilation process.
 
-Preserve the libraries and their license notices when copying the application files.
+Some libraries are initially loaded from a CDN and have local fallbacks. Swagger UI uses local files in `assets/vendor/swagger-ui/`; Tabler icons used in browsing views are embedded as SVG in the interface.
+
+Preserve the libraries and their license notices when copying or updating the application. Component and license information is available in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ## 3. System requirements
 
@@ -86,12 +90,16 @@ Preserve the libraries and their license notices when copying the application fi
 The following configuration is recommended for a new installation:
 
 - **Apache HTTP Server 2.4**, with PHP support and the `mod_authz_core` and `mod_rewrite` modules enabled. The directory configuration must allow the URL rewriting and access protection rules defined in the `.htaccess` files distributed with VocLab to be applied.
-- **PHP 8.4**, with session support and the `pdo_mysql` extension.
+- **PHP 8.4**, with session support and the `pdo_mysql` and `mbstring` extensions.
 - **MySQL 8.4 LTS**.
 - **HTTPS**, with a valid TLS certificate.
 - **Postfix** or another `sendmail`-compatible mail transfer agent for password recovery.
 
 RDF/XML import requires the **`XMLReader` and `DOM`** extensions in the PHP environment running VocLab. The application also uses functions provided by `filter`, `hash`, `json`, `pcre` and `ctype`, which are generally available in PHP 8.4 installations.
+
+The `mbstring` extension is used for text processing, including the API's alphabetical indexes.
+
+The `intl` extension is optional. When available, it provides language-aware collation and localized language names in operations that use these features. Its absence does not prevent API access.
 
 The versions listed above are recommended for new installations. Other combinations of server software and versions should be tested in the target environment.
 
@@ -146,7 +154,7 @@ These files can be used to become familiar with VocLab and test its import, vali
 
 Create a separate database and a dedicated MySQL account for VocLab.
 
-In the following example, replace the password placeholder with your own password:
+In the following example, replace the password placeholder with a password chosen for the installation:
 
 ```sql
 CREATE DATABASE voclab
@@ -209,7 +217,7 @@ return [
 | `db_pass` | Password of the MySQL account. |
 | `db_charset` | Character set used for the database connection. |
 | `app_name` | Application identifier. |
-| `app_url` | Full public URL of the application, without a trailing slash. Also used to generate password recovery links. |
+| `app_url` | Full public URL without a trailing slash. Used to generate password recovery links and the URLs advertised by the JSKOS capabilities service. |
 | `mail_from` | Email address used as the sender. |
 | `mail_from_name` | Name displayed as the email sender. |
 
@@ -303,12 +311,52 @@ The main URL patterns are listed below:
 | `/forgot-password` | Password recovery request. |
 | `/reset-password?token=...` | Password reset. |
 | `/language` | Interface language change. |
+| `/account/profile` | Personal profile of the authenticated user. |
+| `/api/jskos/...` | JSKOS query operations. |
+| `/api/skosmos/...` | Skosmos query operations. |
+| `/api/docs/` | Interactive API documentation. |
+| `/docs/api/openapi.json` | Main OpenAPI definition in English. |
+| `/docs/api/openapi.es.json` | OpenAPI definition in Spanish. |
 
 These URL patterns are relative to the VocLab installation root.
 
 Access to management operations is subject to authentication and user permissions. Deletion operations require POST requests and are protected by CSRF tokens.
 
 Legacy URLs based on PHP files and query parameters remain supported for compatibility with existing links.
+
+### 4.9. Read-only API and interactive documentation
+
+VocLab provides two query interfaces: a subset of the JSKOS API under `/api/jskos/` and a subset of the Skosmos API under `/api/skosmos/`. These paths are relative to the installation root.
+
+The distribution implements 36 operations: 11 JSKOS and 25 Skosmos operations. Detailed reference information is maintained in the OpenAPI files rather than duplicating every parameter description in this manual.
+
+The API provides unauthenticated access only to public vocabularies that have passed validation. Signing in does not extend the visibility of data available through these interfaces.
+
+Queries use GET. OPTIONS supports CORS checks. The API does not provide vocabulary creation, editing or deletion operations.
+
+Skosmos RDF data operations support JSON-LD, Turtle and RDF/XML. The `format` parameter takes precedence over negotiation through the `Accept` header. Other operations use the formats specified in their reference.
+
+The main files and directories are:
+
+| File or directory | Purpose |
+|---|---|
+| `api.php` | Entry point for JSKOS and Skosmos requests. |
+| `app/api_*.php` | Queries, parameter validation and response construction. |
+| `api_docs.php` | Public interactive documentation page. |
+| `docs/api/openapi.json` | Main reference in English. |
+| `docs/api/openapi.es.json` | Reference in Spanish. |
+| `assets/vendor/swagger-ui/` | Local Swagger UI files and license notices. |
+
+Installation checks:
+
+1. Open `/api/jskos/status` and verify that it advertises the correct installation URLs.
+2. Open `/api/docs/` and check that the JSKOS and Skosmos groups appear.
+3. Execute a query against a public, valid vocabulary.
+4. Verify that the documentation changes between English and Spanish through the language selector.
+
+The examples use vocabularies and aliases from the demonstration instance. Other installations must substitute identifiers belonging to their available vocabularies.
+
+The definitions are directly available as [OpenAPI in English](api/openapi.json) and [OpenAPI in Spanish](api/openapi.es.json).
 
 ## 5. First run
 
@@ -407,6 +455,20 @@ VocLab prevents the deletion of the initial `admin` account and any accounts tha
 Review these associations before deleting an account. The user interface in this version does not provide a dedicated operation for transferring vocabularies between users.
 
 Account deletion is permanent.
+
+### 6.7. Personal profile
+
+Any authenticated user can open **My profile** by selecting their name in the header. The corresponding route is `/account/profile`.
+
+The form supports changes to the account's full name, email address, preferred language and password. It does not allow changes to the username or role.
+
+The email address must have a valid format and must not belong to another account. Changing the email address or password requires the current password.
+
+A new password must be entered and confirmed. Leaving both new-password fields empty preserves the existing password.
+
+After saving, VocLab refreshes the session information and applies the selected preferred language. Changes to the email address or password invalidate the account's other sessions and outstanding password reset links, while retaining the session used to make the change.
+
+Administrative account management remains available through **User management**.
 
 ## 7. Vocabulary administration
 
@@ -521,6 +583,10 @@ For a vocabulary to be accessible without signing in, it must be **marked as pub
 
 Administrators can change the visibility setting from the vocabulary editing interface.
 
+Public, valid vocabularies are also available through the JSKOS and Skosmos interfaces. The API applies public visibility rules even when a request originates from an authenticated session.
+
+The alias identifies the vocabulary in Skosmos routes and can act as an additional selector in operations that support it. Changing the alias also affects API links based on that alias.
+
 ### 7.7. Exporting vocabularies
 
 | Format | Description |
@@ -533,6 +599,8 @@ Administrators can change the visibility setting from the vocabulary editing int
 Exporting a vocabulary requires it to be valid and the user to have the appropriate viewing permissions.
 
 Valid public vocabularies can also be exported without signing in.
+
+In Turtle and RDF/XML exports, VocLab uses the base URI as the scheme identifier and automatically generates `skos:inScheme` for both concepts and collections.
 
 ### 7.8. Deleting vocabularies
 
@@ -612,6 +680,35 @@ VocLab automatically detects the language files in `lang/`. If `language_name` i
 
 User interface languages are managed independently of the languages available in each vocabulary.
 
+#### Translating the API documentation
+
+Interface text and the API reference are translated separately.
+
+The main reference is in English and is stored in `docs/api/openapi.json`. Translations follow the pattern `docs/api/openapi.{language}.json`, using the same language code as the corresponding file in `lang/`.
+
+For example:
+
+| Interface | API reference |
+|---|---|
+| `lang/en.php` | `docs/api/openapi.json` |
+| `lang/es.php` | `docs/api/openapi.es.json` |
+| `lang/it.php` | `docs/api/openapi.it.json` |
+| `lang/fr.php` | `docs/api/openapi.fr.json` |
+
+To add a reference translation:
+
+1. Copy the main definition and name the file for the corresponding language.
+2. Translate titles, summaries and descriptions.
+3. Preserve routes, identifiers, parameter names, types, constraints, internal references and response structures.
+4. Retain example data and actual API messages unless explicitly adapting them to other valid data.
+5. Validate the OpenAPI document and check its presentation at `/api/docs/`.
+
+The page automatically selects the document corresponding to the interface language. If no readable file exists for that language, it uses the main English reference.
+
+Adding an interface language in `lang/` does not require an API translation. A reference translation added later is detected automatically without changing PHP.
+
+The documentation language does not change API response data. The language parameters of each operation continue to control data queries and presentation.
+
 ### 8.6. Customizing third-party libraries
 
 Keep customizations in VocLab-specific stylesheets or scripts.
@@ -666,8 +763,8 @@ Keep the server software and third-party libraries up to date and review their l
 
 | Component | Contents |
 |---|---|
-| MySQL database | User accounts, roles, preferences, password hashes, vocabularies, assignments and, where applicable, the original RDF source and the most recent import report. |
-| Application files | PHP source code, local configuration, stylesheets, images, scripts, translations and third-party libraries. |
+| MySQL database | Accounts, roles, preferences, password hashes, vocabularies, tabular content, assignments, vocabulary-specific settings and import reports. |
+| Application files | PHP source code, local configuration, stylesheets, images, scripts, interface translations, OpenAPI definitions and translations, libraries and license notices. |
 
 Both components must be preserved to ensure that the installation can be restored.
 
@@ -766,6 +863,23 @@ Afterwards, import an RDF vocabulary and verify that the report can be reopened 
 
 Version 1.1.0 also introduces a clean URL system based on vocabulary aliases. During the upgrade, copy the new `.htaccess` file to the application root directory, enable `mod_rewrite`, and ensure that Apache applies the URL rewriting and internal directory protection rules.
 
+**Upgrading from version 1.1.0 to version 1.2.0**
+
+Version 1.2.0 introduces the JSKOS and Skosmos query interfaces, interactive documentation, personal profiles and improvements to vocabulary browsing and presentation.
+
+Upgrading a standard version 1.1.0 installation does not require additional MySQL schema changes. The existing database and local configuration must be preserved.
+
+The procedure is:
+
+1. Back up MySQL and the application files.
+2. Preserve `config/config.php` and installation-specific customizations.
+3. Copy the new distribution files, including PHP, CSS, JavaScript, translations and `.htaccess` files.
+4. Include `assets/vendor/swagger-ui/`, the definitions in `docs/api/` and the corresponding license notices.
+5. Preserve or adapt local interface and API documentation translations.
+6. Verify existing accounts and vocabularies, personal profiles, API operations and interactive documentation.
+
+The database account retains the permissions required by the existing installation. Neither the initialization schema nor the upgrade script from 1.0.0 to 1.1.0 needs to be executed again.
+
 ### 10.5. Updating third-party libraries
 
 Consult the official repository of the library, download a compatible version, retain a copy of the files bundled with VocLab and test the replacement in a test environment.
@@ -773,6 +887,8 @@ Consult the official repository of the library, download a compatible version, r
 Verify the features affected by the update.
 
 For example, test the table editor when updating Tabulator, visualizations when updating D3.js, email delivery when updating PHPMailer, and RDF import when updating HARDf.
+
+When updating Swagger UI, verify definition loading in the available languages and request execution through the documentation. Preserve license notices and check compatibility with the OpenAPI version used by VocLab.
 
 ### 10.6. Error logs
 
@@ -801,6 +917,12 @@ If PHP runs through PHP-FPM, also consult the logs of that service.
 | A user account cannot be deleted | Check whether it is the initial `admin` account or whether it still has associated vocabularies. |
 | A public vocabulary is not displayed or cannot be exported | Check its validation status, visibility and viewing permissions. |
 | Styles, icons or controls are missing | Ensure that the files in `assets/` have been copied and that the browser is not using an outdated cached version. |
+| API routes are not found | Check the root `.htaccess`, `mod_rewrite`, PHP files and the installation path used in the request. |
+| A vocabulary is missing from the API | Check that it is public and valid and that the requested alias or URI is correct. An authenticated session does not grant API access to private vocabularies. |
+| Swagger UI does not start | Check `api_docs.php`, the files in `assets/vendor/swagger-ui/` and browser loading errors. |
+| The OpenAPI definition does not load | Check that the JSON file exists, is readable and valid, and has correct internal references. |
+| Documentation appears in English with another interface language selected | Check whether `openapi.{language}.json` exists. English is the intended fallback when a translation is unavailable. |
+| An example query returns no results | Adapt the alias and URIs to the installation's vocabularies and review search and language parameters. |
 
 ## 12. Final installation checklist
 
@@ -813,3 +935,10 @@ If PHP runs through PHP-FPM, also consult the logs of that service.
 - [ ] The application files and MySQL database have been backed up, and the restoration process has been tested.
 - [ ] Apache has `mod_rewrite` enabled and applies the URL rewriting rules.
 - [ ] Direct access to vocabularies and resources, management operations through clean URLs and browser history navigation have been tested.
+- [ ] The PHP `mbstring` extension is available in the environment running the application.
+- [ ] Personal profiles support saving account details and changing the password of a test account.
+- [ ] `/api/jskos/status` advertises the correct installation URLs.
+- [ ] The JSKOS and Skosmos interfaces provide access to public, valid vocabularies.
+- [ ] `/api/docs/` loads the documentation and supports executing queries.
+- [ ] English and Spanish OpenAPI definitions are available.
+- [ ] Documentation falls back to English when no translation exists for the selected language.

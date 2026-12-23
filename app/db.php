@@ -206,6 +206,19 @@ function load_database_error_translations(string $language): array
  */
 function show_database_error(Throwable $e): void
 {
+
+    // Return JSON instead of an HTML page for API requests.
+    if (
+        defined('VOCLAB_API_REQUEST')
+        && VOCLAB_API_REQUEST === true
+        && function_exists('voclab_api_json')
+    ) {
+        voclab_api_json(
+            ['message' => 'The database is currently unavailable.'],
+            500
+        );
+    }
+
 	http_response_code(500);
 
 	require_once __DIR__ . '/layout.php';

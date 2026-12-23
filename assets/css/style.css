@@ -1207,3 +1207,156 @@ table.voclab-other-properties > tbody > tr:nth-child(even) > * {
     padding-left: .75rem;
     border-left: 2px solid var(--bs-border-color, #dee2e6);
 }
+
+
+/*
+ * Responsive vocabulary viewer controls.
+ */
+
+/* Allow panel contents to shrink within their grid column. */
+.voclab-left,
+.voclab-right,
+.voclab-left > .card-body,
+.voclab-right > .card-body,
+#left-panel,
+#right-panel {
+    min-width: 0;
+}
+
+/* Wrap navigation buttons according to the available panel width. */
+.voclab-left .tabs.btn-group {
+    display: flex;
+    flex-flow: row wrap;
+    flex: 0 0 auto;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.voclab-left .tabs.btn-group > .btn {
+    flex: 1 1 7rem;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0 !important;
+    border-radius: 0.375rem !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/*
+ * Restore page scrolling when the existing responsive layout
+ * stacks the two panels vertically.
+ */
+@media (max-width: 900px) {
+    .vocabulary-view-page {
+        height: auto;
+        min-height: 100vh;
+        overflow: visible;
+    }
+
+    .vocabulary-view-container,
+    .vocabulary-view-main,
+    .voclab-layout {
+        height: auto;
+        overflow: visible;
+    }
+
+    /* Keep a long vocabulary list from pushing the record far below. */
+    #left-panel {
+        max-height: 55vh;
+        overflow-y: auto;
+    }
+}
+
+/*
+ * Compact navigation buttons with Tabler SVG icons.
+ */
+.voclab-left .tabs.btn-group.voclab-navigation-icons > .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem;
+    line-height: 1;
+}
+
+.voclab-navigation-icons .voclab-nav-icon {
+    display: block;
+    flex: 0 0 auto;
+    width: 1.5rem;
+    height: 1.5rem;
+    pointer-events: none;
+}
+
+
+/* Keep right-panel labels close to their notation badges. */
+.voclab-right a.resource-link.resource-link-with-notation {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 0.5rem;
+}
+
+/* Remove empty notation badges from the layout. */
+.voclab-right a.resource-link.resource-link-with-notation
+> .resource-notation:empty {
+    display: none;
+}
+
+/* Let labels without notation occupy the complete row. */
+.voclab-right a.resource-link.resource-link-with-notation
+> .resource-notation:empty + .resource-label {
+    grid-column: 1 / -1;
+}
+
+
+/* Keep shared application headers compact and consistent. */
+body > .container-fluid:has(> header .app-logo) {
+    padding-top: 0.5rem !important;
+}
+
+body > .container-fluid > header:has(.app-logo) {
+    margin-bottom: 0.5rem !important;
+}
+
+body > .container-fluid > header .app-logo {
+    margin-bottom: 0;
+}
+
+/* Add breathing room above and below the main navigation controls. */
+body > .container-fluid:has(> header .app-logo) > nav {
+    margin-top: 1.5rem;
+    margin-bottom: 1.5rem !important;
+}
+
+/* Remove redundant spacing above the vocabulary title. */
+.vocabulary-view-container .vocabulary-title {
+    margin-top: 0;
+}
+
+/* Align user information and language controls with the bottom of the logo. */
+@media (min-width: 768px) {
+    body > .container-fluid > header .app-header-user-area {
+        align-self: flex-end;
+    }
+}
+
+/* Remove the extra bottom spacing inside the header language controls. */
+body > .container-fluid > header .language-selector {
+    margin-bottom: 0;
+}
+
+/* Use the standard link color without underlining profile or vocabulary links. */
+.app-profile-link,
+.vocabulary-listing-table a.fw-semibold {
+    color: var(--bs-link-color, #0645ad);
+    text-decoration: none;
+}
+
+.app-profile-link:hover,
+.app-profile-link:focus-visible,
+.vocabulary-listing-table a.fw-semibold:hover,
+.vocabulary-listing-table a.fw-semibold:focus-visible {
+    color: var(--bs-link-hover-color, #043580);
+    text-decoration: none;
+} 

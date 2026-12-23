@@ -4,8 +4,8 @@
 
 # VocLab: Manual de usuario
 
-**Versión de VocLab:** 1.0  
-**Fecha:** Noviembre de 2026  
+**Versión de VocLab:** 1.2.0
+**Fecha:** Diciembre de 2026  
 
 ## Índice
 
@@ -102,6 +102,24 @@ El idioma seleccionado se mantiene durante la sesión. Cuando no existe una sele
 
 Para finalizar la sesión, pulsar sobre el icono situado en la parte superior derecha. Esta operación termina la sesión y devuelve al usuario a la página de inicio de sesión. Se recomienda cerrar la sesión cuando se utiliza un equipo compartido.
 
+### Mi perfil
+
+Después de iniciar sesión, pulsar sobre el nombre del usuario en la cabecera para abrir Mi perfil.
+
+El formulario permite modificar:
+
+- **Nombre completo:** nombre que aparece en la interfaz. No cambia el nombre de usuario utilizado para iniciar sesión.
+- **Correo electrónico:** debe tener un formato válido y no estar utilizado por otra cuenta.
+- **Idioma preferido:** se guarda en la cuenta y se aplica a la interfaz al guardar.
+- **Contraseña:** introducir la contraseña actual y escribir la nueva en los dos campos de confirmación.
+
+Para cambiar el correo electrónico también es necesario introducir la contraseña actual.
+
+Si no se desea cambiar la contraseña, dejar vacíos los dos campos de nueva contraseña. Pulsar Guardar cambios para aplicar las modificaciones o Cancelar para salir sin guardarlas.
+
+Cuando se cambia el correo electrónico o la contraseña, VocLab invalida las otras sesiones de la cuenta y los enlaces de recuperación pendientes. La sesión desde la que se realiza el cambio permanece abierta.
+
+El perfil personal no permite modificar el nombre de usuario ni el rol. Estas operaciones corresponden a la administración de usuarios.
 
 ## 3. Página principal y navegación
 
@@ -155,15 +173,13 @@ Un vocabulario marcado como público no estará disponible para visitantes si to
 
 ### Operaciones disponibles
 
-Las principales operaciones son:
+Pulsar sobre el **título del vocabulario** para abrirlo. La columna **Acciones** contiene las operaciones de gestión disponibles según los permisos del usuario:
 
-- **Ver**: Permite abrir el vocabulario y explorar sus contenidos.
-- **Revisar**: Permite consultar los errores de validación de un vocabulario pendiente.
-- **Editar**: Permite modificar los metadatos o el contenido, según los permisos del usuario.
-- **Permisos**: Permite gestionar los colaboradores autorizados para editar el vocabulario.
-- **Eliminar**: Permite suprimir el vocabulario, previa confirmación.
+- **Editar:** permite modificar los metadatos o el contenido.
+- **Permisos:** permite gestionar los colaboradores autorizados.
+- **Eliminar:** permite suprimir el vocabulario, previa confirmación.
 
-Estas operaciones aparecen según el estado del vocabulario y los permisos del usuario.
+Los vocabularios pendientes de validación deben revisarse desde la edición para corregir sus errores antes de poder consultarse y exportarse.
 
 ## 4. Creación de vocabularios
 
@@ -171,12 +187,12 @@ Estas operaciones aparecen según el estado del vocabulario y los permisos del u
 
 En VocLab se puede crear un vocabulario desde cero o importar uno existente. Para importarlo, se puede utilizar un archivo tabular con la estructura de VocLab (CSV, TSV, TXT o TBL) o un vocabulario SKOS en Turtle, N-Triples o RDF/XML.
 
-1. Inicia sesión y pulsa **Nuevo vocabulario**.
-2. Introduce los metadatos del vocabulario.
-3. Deja vacío el campo **Fichero fuente** para crear un vocabulario desde cero. Si ya tienes un vocabulario, selecciona el archivo que quieres importar.
-4. Establece la visibilidad y pulsa **Guardar**.
+1. Iniciar sesión y pulsar **Nuevo vocabulario**.
+2. Introducir los metadatos del vocabulario.
+3. Dejar vacío el campo **Fichero fuente** para crear un vocabulario desde cero. Para importar un vocabulario existente, seleccionar el archivo correspondiente.
+4. Establecer la visibilidad y pulsar **Guardar**.
 
-Si dejas vacío el campo **Fichero fuente**, VocLab crea un esquema de conceptos sin conceptos ni colecciones. El título se incorpora como etiqueta preferente y, si has escrito una descripción, esta se incorpora como definición del esquema. Ambos valores se registran en el primer idioma de la lista de idiomas disponibles. Después de guardar, abre el editor tabular para añadir los primeros recursos.
+Si se deja vacío el campo **Fichero fuente**, VocLab crea un esquema de conceptos sin conceptos ni colecciones. El título se incorpora como etiqueta preferente y, si se ha introducido una descripción, esta se incorpora como definición del esquema. Ambos valores se registran en el primer idioma de la lista de idiomas disponibles. Después de guardar, abrir el editor tabular para añadir los primeros recursos.
 
 El formulario de creación solicita los siguientes metadatos para el vocabulario.
 
@@ -186,7 +202,7 @@ El formulario de creación solicita los siguientes metadatos para el vocabulario
 
 - **Descripción**: Texto que explica la finalidad y el alcance del vocabulario. Ejemplo: ```Vocabulario controlado para representar géneros de videojuegos atendiendo a sus mecánicas de juego y características narrativas.```
 
-- **URI base**: Dirección utilizada como base para construir los identificadores de los recursos. Ejemplo: ```https://ejemplo.org/vocabularios/videojuegos/```. A partir de esta dirección y del código de un recurso, VocLab puede construir su URO, como por ejemplo: ```https://ejemplo.org/vocabularios/videojuegos/VG001```. La URI base debe tener un formato de URL válido. Conviene elegir una URI base estable, ya que forma parte de la identificación de los recursos cuando el vocabulario se exporta como RDF.
+- **URI base**: Dirección utilizada como base para construir los identificadores de los recursos. Ejemplo: ```https://ejemplo.org/vocabularios/videojuegos/```. A partir de esta dirección y del código de un recurso, VocLab puede construir su URI, como por ejemplo: ```https://ejemplo.org/vocabularios/videojuegos/VG001```. La URI base debe tener un formato de URL válido. Conviene elegir una URI base estable, ya que forma parte de la identificación de los recursos cuando el vocabulario se exporta como RDF.
 
 - **Prefijo**: Abreviatura obligatoria del vocabulario. Ejemplo: `vg`. Debe comenzar por una letra y contener únicamente letras del alfabeto latino sin acentos, números, guiones o guiones bajos. Se escribe sin los dos puntos finales. No puede asociarse un prefijo estándar, como `rdf` o `skos`, a un espacio de nombres diferente del que le corresponde.
 
@@ -246,7 +262,7 @@ La columna `resource_type` admite estos valores:
 | `collection` | Colección de recursos. | `skos:Collection` |
 | `conceptscheme` | Esquema de conceptos. | `skos:ConceptScheme` |
 
-Escribe los valores de `resource_type` exactamente como aparecen en la tabla. Para consultar el significado de las cinco columnas de mapeado, véase el apartado [9. Correspondencias con otros vocabularios](#9-correspondencias-con-otros-vocabularios).
+Escribir los valores de `resource_type` exactamente como aparecen en la tabla. Para consultar el significado de las cinco columnas de mapeado, véase el apartado [9. Correspondencias con otros vocabularios](#9-correspondencias-con-otros-vocabularios).
 
 ### Identificación de recursos
 
@@ -498,7 +514,7 @@ publicación periódica
     │
     └── periódico
             │
-            └── artículo de periódica
+            └── artículo de periódico
 ```
 
 Cada concepto debe indicar en `broader` el código de su concepto superior inmediato.
@@ -548,28 +564,34 @@ Este tipo de estructura produce un error de validación.
 
 ## 8. Esquemas de conceptos y colecciones
 
-VocLab permite representar esquemas de conceptos mediante el tipo de recurso:
+### 8.1. Esquema de conceptos
 
-```text
-conceptscheme
-```
+Cada vocabulario tiene un esquema de conceptos, identificado en RDF mediante la clase `skos:ConceptScheme`. Su URI es la **URI base definida en los metadatos del vocabulario**.
 
-En SKOS corresponde a `skos:ConceptScheme`. Un esquema permite identificar el sistema de organización del conocimiento al que pertenecen los conceptos. En un archivo tabular puede incorporarse una fila como:
+Opcionalmente, puede incorporarse una fila de tipo `conceptscheme` para describir sus etiquetas, notas y otras propiedades:
 
-| resource_type | code | prefLabel |...|
-|---|---|---|---|
+| resource_type | code | prefLabel |
+|---|---|---|
 | conceptscheme | cs_coar | Vocabulario controlado para tipos de recursos@es |
 
-El esquema constituye un recurso identificable dentro del vocabulario. Únicamente se permite un ```conceptscheme``` por vocabulario.
+Se admite como máximo una fila explícita de este tipo por vocabulario.
 
-Los conceptos que no tienen ningún valor en la columna `broader` se consideran conceptos raíz de la jerarquía. Por ejemplo:
+El código de esa fila identifica el elemento dentro de la tabla, pero **no se añade a la URI base para formar la URI del esquema**. Por ejemplo, si la URI base es `https://ejemplo.org/tesauro/`, esa será también la URI del esquema, con independencia del código utilizado en la fila.
 
-| code | prefLabel |...| broader |...|
-|---|---|---|---|---|
-| c_ddb1 | conjunto de datos@es |...||
-| c_5ce6 | software@es |...||
+Aunque no exista una fila `conceptscheme`, VocLab representa el esquema utilizando los metadatos generales del vocabulario. La ficha de consulta utiliza el título y la descripción como información alternativa cuando faltan las etiquetas o la definición correspondientes.
 
-Estos conceptos pueden aparecer como puntos de entrada de la representación jerárquica. VocLab identifica los conceptos raíz a partir de la ausencia de relaciones jerárquicas superiores.
+Al abrir un vocabulario sin seleccionar un recurso, se muestra la ficha del esquema, con sus propiedades disponibles y sus conceptos superiores.
+
+### 8.2. Conceptos superiores
+
+Los conceptos sin valores en la columna `broader` se consideran conceptos raíz o de nivel superior.
+
+| code | prefLabel | broader |
+|---|---|---|
+| c_ddb1 | conjunto de datos@es | |
+| c_5ce6 | software@es | |
+
+Estos conceptos aparecen como puntos de entrada en la jerarquía y en la ficha del esquema. Durante la exportación RDF, VocLab genera las relaciones `skos:topConceptOf` y `skos:hasTopConcept`.
 
 ### 8.3. Colecciones
 
@@ -610,7 +632,7 @@ VocLab también permite que una colección pertenezca a otra colección (colecci
 
 ## 9. Correspondencias con otros vocabularios
 
-Las correspondencias permiten vincular un concepto de VocLab con conceptos de otros vocabularios. En la fila del concepto, introduce la URI del concepto externo en la columna que corresponda al tipo de relación.
+Las correspondencias permiten vincular un concepto de VocLab con conceptos de otros vocabularios. En la fila del concepto, introducir la URI del concepto externo en la columna que corresponda al tipo de relación.
 
 | Columna | Propiedad SKOS | Cuándo utilizarla |
 |---|---|---|
@@ -620,9 +642,9 @@ Las correspondencias permiten vincular un concepto de VocLab con conceptos de ot
 | `narrowMatch` | `skos:narrowMatch` | El concepto externo es más específico que el concepto de VocLab. |
 | `relatedMatch` | `skos:relatedMatch` | Los conceptos tienen una relación asociativa. |
 
-Estas columnas se utilizan en filas de tipo `concept`. VocLab comprueba que los identificadores de destino sean URI, IRI o URN válidos. Para introducir varios destinos en la misma celda, escribe un identificador por línea en el editor tabular. En un archivo tabular, separa los identificadores mediante `|`.
+Estas columnas se utilizan en filas de tipo `concept`. VocLab comprueba que los identificadores de destino sean URI, IRI o URN válidos. Para introducir varios destinos en la misma celda, escribir un identificador por línea en el editor tabular. En un archivo tabular, separar los identificadores mediante `|`.
 
-Antes de establecer una correspondencia, consulta la descripción del concepto externo y comprueba su alcance. Dos conceptos con etiquetas parecidas pueden tener significados distintos.
+Antes de establecer una correspondencia, consultar la descripción del concepto externo y comprobar su alcance. Dos conceptos con etiquetas parecidas pueden tener significados distintos.
 
 
 ## 10. Edición de vocabularios
@@ -661,13 +683,13 @@ Por ejemplo:
 | `dc` | `http://purl.org/dc/elements/1.1/` |
 | `schema` | `https://schema.org/` |
 
-Escribe el prefijo sin los dos puntos. Los prefijos distinguen mayúsculas y minúsculas y deben comenzar por una letra; pueden contener letras del alfabeto latino sin acentos, números, guiones y guiones bajos. La URI debe ser absoluta.
+Escribir el prefijo sin los dos puntos. Los prefijos distinguen mayúsculas y minúsculas y deben comenzar por una letra; pueden contener letras del alfabeto latino sin acentos, números, guiones y guiones bajos. La URI debe ser absoluta.
 
-Para añadir una definición, pulsa **Añadir espacio de nombres**, completa los dos campos y guarda el vocabulario. Para modificarla, edita la fila correspondiente. Para eliminarla, pulsa **Eliminar** y guarda.
+Para añadir una definición, pulsar **Añadir espacio de nombres**, completar los dos campos y guarda el vocabulario. Para modificarla, editar la fila correspondiente. Para eliminarla, pulsar **Eliminar** y guardar.
 
 Los prefijos `rdf`, `rdfs`, `skos`, `owl` y `xsd` están predefinidos y no aparecen como filas editables. El prefijo propio del vocabulario se asocia a su URI base.
 
-No se permite guardar una configuración con prefijos duplicados o con un prefijo estándar asociado a otra URI. Antes de cambiar o eliminar una definición, comprueba si se utiliza en las propiedades del vocabulario: el cambio puede modificar su interpretación o dejarlo pendiente de revisión.
+No se permite guardar una configuración con prefijos duplicados o con un prefijo estándar asociado a otra URI. Antes de cambiar o eliminar una definición, comprobar si se utiliza en las propiedades del vocabulario: el cambio puede modificar su interpretación o dejarlo pendiente de revisión.
 
 Al importar Turtle o RDF/XML se recuperan los espacios de nombres declarados. Si un prefijo importado ya existe con otra URI, VocLab conserva la definición existente y asigna una abreviatura alternativa, como `ns1`, a la definición importada. Las entradas generadas utilizan el nombre que queda configurado.
 
@@ -684,7 +706,7 @@ La pestaña **Contenido** incorpora un editor tabular basado en Tabulator. Permi
 - Paginación.
 - Selección del número de registros visibles.
 
-Para modificar un valor simplemente ha y que localizar la fila correspondiente. A continuación, seleccionar la celda que se desea editar, introducir o modificar su contenido y confirmar la edición de la celda (pulsando Enter o seleccionando otra celda).
+Para modificar un valor simplemente hay que localizar la fila correspondiente. A continuación, seleccionar la celda que se desea editar, introducir o modificar su contenido y confirmar la edición de la celda (pulsando Enter o seleccionando otra celda).
 
 En el editor tabular, los campos multivaluados se presentan como listas de valores separados por saltos de línea. Esto facilita introducir diferentes etiquetas o relaciones sin tener que escribir manualmente el carácter `|`. Por ejemplo:
 
@@ -701,7 +723,7 @@ Al guardar los cambios, VocLab convierte estos valores separados saltos de líne
 journal article@en|artículo@es|articolo in rivista@it|article@fr
 ```
 
-Para incorporar un nuevo recurso pulsar sobre el bottón **Añadir** que corresponda a la posición donde se desee insertar. Seguidamente introducir un identificador único, añadir las etiquetas y relaciones necesarias y pulsar sobre el botón **Guardar cambios**. Las nuevas filas deben cumplir las mismas reglas requeridas para la importación de archivos.
+Para incorporar un nuevo recurso pulsar sobre el botón **Añadir** que corresponda a la posición donde se desee insertar. Seguidamente introducir un identificador único, añadir las etiquetas y relaciones necesarias y pulsar sobre el botón **Guardar cambios**. Las nuevas filas deben cumplir las mismas reglas requeridas para la importación de archivos.
 
 Para eliminar un recurso hay que seleccionar la fila correspondiente, pulsar el botón **Eliminar fila seleccionada** y confirmar el borrado a través del mensaje de confirmación. Una vez confirmada la eliminación se deberá pulsar sobre el botón **Guardar los cambios**. Antes de eliminar un recurso conviene comprobar si otros conceptos lo utilizan en sus relaciones. Si se elimina un concepto que aparece como referencia en `broader`, `related` o `memberOf`, pueden producirse errores de validación.
 
@@ -720,7 +742,7 @@ El editor muestra inicialmente quince registros por página. Permite seleccionar
 
 ### Guardado de cambios
 
-En la pantalla de edición del vocabulario, después de modificar los metadatos o el contenido tabular, pulsa **Guardar cambios**. VocLab procesa la información y vuelve a ejecutar la validación. Si el vocabulario cumple las condiciones establecidas, su estado pasa a `válido`. Si se detectan errores, puede conservarse como `pendiente` para corregirlos posteriormente.
+En la pantalla de edición del vocabulario, después de modificar los metadatos o el contenido tabular, pulsar **Guardar cambios**. VocLab procesa la información y vuelve a ejecutar la validación. Si el vocabulario cumple las condiciones establecidas, su estado pasa a `válido`. Si se detectan errores, puede conservarse como `pendiente` para corregirlos posteriormente.
 
 La edición desde la ficha de un elemento sigue un procedimiento distinto: si hay errores, conserva el formulario abierto y no guarda ningún cambio.
 
@@ -728,7 +750,11 @@ La edición desde la ficha de un elemento sigue un procedimiento distinto: si ha
 
 ### Edición desde la ficha de un elemento
 
-Los usuarios con permiso de edición pueden modificar un elemento directamente desde su ficha de consulta. Para ello, pulsa **Editar**. Se abrirá una ventana con los campos del vocabulario dispuestos verticalmente y sus valores actuales.
+Los usuarios con permiso de edición pueden modificar un elemento directamente desde su ficha de consulta. Para ello, pulsar **Editar**. Se abrirá una ventana con los campos del vocabulario dispuestos verticalmente y sus valores actuales.
+
+La ficha del esquema también permite editar su fila `conceptscheme`, si existe y se dispone de permisos. El formulario muestra los campos descriptivos disponibles, como etiquetas, notaciones, notas y otras propiedades RDF. Omite las relaciones jerárquicas, asociativas, de pertenencia a colecciones y las columnas de correspondencias externas.
+
+Si el esquema se representa únicamente a partir de los metadatos generales y no existe una fila `conceptscheme`, incorporar esa fila mediante el editor tabular para poder editar su descripción desde la ficha.
 
 Las etiquetas de los campos incluyen su nombre de columna entre paréntesis. Los valores conservan la sintaxis del archivo tabular: los campos multivaluados utilizan `|` como separador y los valores lingüísticos mantienen sus etiquetas de idioma, por ejemplo, `Bibliotecas@es|Libraries@en`. Los escapes `\|` y `\\` representan una barra vertical literal y una barra inversa, respectivamente.
 
@@ -745,7 +771,7 @@ La búsqueda utiliza las etiquetas preferentes, alternativas y ocultas de todos 
 | `related` | Conceptos relacionados |
 | `memberOf` | Colecciones |
 
-Selecciona un resultado con el ratón o utiliza las flechas y pulsa Intro. Desde el cajetín de búsqueda, Intro selecciona el primer resultado. El código se añade al campo correspondiente conservando los valores existentes y sin duplicarlo. Si hay más de cien coincidencias, concreta la búsqueda para reducir los resultados.
+Seleccionar un resultado con el ratón o utilizar las flechas y pulsar Intro. Desde el cajetín de búsqueda, Intro selecciona el primer resultado. El código se añade al campo correspondiente conservando los valores existentes y sin duplicarlo. Si hay más de cien coincidencias, concretar la búsqueda para reducir los resultados.
 
 **Volver al formulario** o Escape cierran el buscador sin insertar ningún código. La selección de referencias solo modifica el formulario: no guarda todavía los cambios.
 
@@ -759,7 +785,7 @@ Añadir B como concepto específico de A incorpora el código de A al campo `bro
 
 #### Guardar y corregir errores
 
-Pulsa **Guardar** para validar el vocabulario resultante, incluidas las otras filas afectadas por las relaciones.
+Pulsar **Guardar** para validar el vocabulario resultante, incluidas las otras filas afectadas por las relaciones.
 
 Si se detectan errores, no se guarda ningún cambio. El formulario conserva los valores introducidos, marca los campos afectados en rojo y muestra los mensajes junto a ellos. La ventana se desplaza al primer campo con error. Los problemas generales aparecen en un aviso visible.
 
@@ -771,9 +797,11 @@ A diferencia del editor tabular, esta edición no permite guardar contenido inv�
 
 #### Cambios de código y ediciones simultáneas
 
-Si modificas `code`, VocLab actualiza las referencias internas de `broader`, `related` y `memberOf`. También cambian la URI del recurso y su URL de consulta. Las correspondencias externas y las IRI escritas en `otherProperties` no se reescriben automáticamente. Revisa esas referencias antes de cambiar un identificador publicado.
+Si se modifica el `code` de un concepto o colección, VocLab actualiza las referencias internas de `broader`, `related` y `memberOf`. También cambian la URI del recurso y su URL de consulta. Las correspondencias externas y las IRI escritas en `otherProperties` no se reescriben automáticamente. Revisar esas referencias antes de cambiar un identificador publicado.
 
-Si el vocabulario cambia mientras el formulario está abierto, VocLab rechaza el guardado para evitar sobrescribir otra edición. Los valores se conservan y **Guardar** queda desactivado. Copia los cambios que quieras conservar antes de cancelar y volver a abrir el elemento. La pérdida de sesión o de permisos también impide continuar el guardado.
+En una fila `conceptscheme`, cambiar el código no modifica la URI del esquema: esta continúa siendo la URI base del vocabulario.
+
+Si el vocabulario cambia mientras el formulario está abierto, VocLab rechaza el guardado para evitar sobrescribir otra edición. Los valores se conservan y **Guardar** queda desactivado. Copiar los cambios que se desee conservar antes de cancelar y volver a abrir el elemento. La pérdida de sesión o de permisos también impide continuar el guardado.
 
 ## 11. Validación y corrección de errores
 
@@ -862,6 +890,12 @@ Un vocabulario puede superar las comprobaciones automáticas y contener decision
 
 Cuando un vocabulario es válido, VocLab permite utilizar diferentes herramientas de exploración para examinar los conceptos y sus relaciones desde distintas perspectivas.
 
+Al abrir un vocabulario sin seleccionar un recurso, el panel de información muestra la ficha del esquema de conceptos, con sus metadatos y conceptos superiores.
+
+Los controles de exploración se presentan mediante iconos para **A-Z**, **Jerarquía**, **Colecciones**, **Grafo** y **Estadísticas**. Situar el puntero sobre un botón o selecciónarlo con el teclado para mostrar su texto de ayuda.
+
+En pantallas amplias, el listado de navegación y el contenido de la ficha disponen de desplazamiento independiente.
+
 La interfaz dispone de dos áreas principales.
 
 - **Panel de navegación**: Permite seleccionar diferentes formas de exploración del vocabulario.
@@ -896,7 +930,11 @@ Al seleccionar un recurso, VocLab muestra la información disponible. Según el 
 - Identificadores externos.
 - Otras propiedades RDF, con idiomas, tipos de datos y descripciones anidadas de nodos en blanco.
 
-Las propiedades disponibles dependen de la información incorporada al vocabulario.
+Solo se muestran las secciones que contienen información. Las propiedades vacías se omiten.
+
+La línea **URI** presenta el identificador del recurso y un icono para copiarlo al portapapeles.
+
+Las fichas de conceptos y colecciones incluyen un enlace **Esquema**. El texto muestra la URI del esquema y el enlace abre su ficha dentro de VocLab.
 
 Los usuarios autorizados disponen de un botón **Editar** en la ficha para modificar el elemento sin abandonar la consulta. Véase [Edición desde la ficha de un elemento](#edición-desde-la-ficha-de-un-elemento).
 
@@ -935,9 +973,13 @@ El idioma de la interfaz se gestiona independientemente de las URLs. Las direcci
 
 ### Ordenación por notación
 
-Activa **Ordenar por notación**, junto al título del vocabulario, para recorrer una clasificación siguiendo sus códigos. En la vista **Jerarquía**, VocLab ordena los conceptos raíz y los hijos de cada rama por su notación. En la ficha de un concepto, el mismo interruptor aplica ese criterio a las listas de conceptos superiores, subordinados y relacionados.
+Activar **Ordenar por notación**, junto al título del vocabulario, para recorrer una clasificación siguiendo sus códigos. En la vista **Jerarquía**, VocLab ordena los conceptos raíz y los hijos de cada rama por su notación. En la ficha de un concepto, el mismo interruptor aplica ese criterio a las listas de conceptos superiores, subordinados y relacionados.
 
 Cuando la opción está activa, la notación aparece en un recuadro delante de la etiqueta. Los conceptos sin notación aparecen al final de cada lista. Al desactivar el interruptor, las listas vuelven al orden por etiqueta. La vista **A-Z** mantiene su orden alfabético.
+
+En las fichas, la notación aparece junto a la etiqueta, sin reservar una columna vacía cuando el recurso no tiene notación. El criterio también se aplica a la lista de conceptos superiores del esquema.
+
+Activar o desactivar el interruptor conserva la posición de desplazamiento del panel de información.
 
 ### Búsqueda de recursos
 
@@ -951,6 +993,23 @@ La interfaz de consulta incorpora un buscador. Para realizar una búsqueda:
 
 La búsqueda permite localizar recursos mediante sus etiquetas. Puede utilizarse un idioma específico o consultar las etiquetas de todos los idiomas disponibles. La opción **Limpiar** permite borrar la consulta.
 
+### Consulta mediante la API
+
+Los vocabularios públicos que han superado la validación también pueden consultarse mediante las interfaces JSKOS y Skosmos, sin iniciar sesión.
+
+La API permite recuperar recursos, consultar etiquetas y relaciones, recorrer jerarquías y colecciones, buscar términos y obtener índices, estadísticas y correspondencias. Estas interfaces son exclusivamente de consulta.
+
+Cada instalación dispone de documentación interactiva en `/api/docs/`, relativa a la raíz de VocLab. Permite consultar los parámetros y ejecutar peticiones desde el navegador:
+
+1. Desplegar la operación que se desea consultar.
+2. Pulsar **Try it out**.
+3. Introducir los parámetros.
+4. Pulsar **Execute**.
+5. Examinar la dirección solicitada, el estado HTTP, las cabeceras y la respuesta.
+
+La documentación se muestra en el idioma seleccionado cuando existe una traducción y utiliza el inglés como alternativa. El idioma de la documentación es independiente de los parámetros que seleccionan los idiomas de los datos.
+
+Puede consultarse la [documentación interactiva de la instalación de demostración](https://gicd4.atica.um.es/voclab/api/docs/), así como las definiciones [OpenAPI en español](api/openapi.es.json) y [OpenAPI en inglés](api/openapi.json).
 
 ## 13. Estadísticas e indicadores
 
@@ -1032,11 +1091,11 @@ Durante la exportación RDF, VocLab transforma los datos tabulares en una repres
 |---|---|
 | `rdf:type skos:ConceptScheme` | Identifica el esquema de conceptos. |
 | `rdf:type skos:Concept` | Identifica cada recurso de tipo concepto. |
-| `skos:inScheme` | Vincula cada concepto con el esquema al que pertenece. |
+| `skos:inScheme` | Vincula cada concepto y colección con el esquema del vocabulario. |
 
 La URI del esquema se obtiene de la URI base definida en los metadatos del vocabulario.
 
-Los conceptos reciben automáticamente la propiedad `skos:inScheme`, que establece su pertenencia al esquema. De esta forma, **no es necesario incorporar una columna `inScheme` en el archivo tabular**.
+En las exportaciones RDF de VocLab, los conceptos y las colecciones reciben automáticamente la propiedad `skos:inScheme`, apuntando a la URI base del vocabulario. **No es necesario incorporar una columna `inScheme` en el archivo tabular**.
 
 #### Identificación de los conceptos de nivel superior
 
@@ -1068,7 +1127,7 @@ Cuando el vocabulario contiene colecciones, VocLab las identifica mediante la cl
 | `skos:ConceptScheme` | A partir de la URI base del vocabulario. |
 | `skos:Concept` | A partir de los recursos de tipo `concept`. |
 | `skos:Collection` | A partir de los recursos de tipo `collection`. |
-| `skos:inScheme` | Para vincular cada concepto con el esquema. |
+| `skos:inScheme` | Para vincular cada concepto y colección con el esquema. |
 | `skos:topConceptOf` | Para los conceptos sin relaciones `broader`. |
 | `skos:hasTopConcept` | Como relación inversa desde el esquema hacia sus conceptos superiores. |
 | `skos:narrower` | Como relación inversa de `skos:broader`. |
@@ -1153,7 +1212,7 @@ Los colaboradores pueden editar conceptos y colecciones, consultar los errores d
 
 **El archivo CSV no se valida.**
 
-> Comprueba la cabecera y el contenido del archivo:
+> Comprobar la cabecera y el contenido del archivo:
 >
 > - La cabecera contiene las dieciséis columnas originales y, opcionalmente, `otherProperties` como última columna, con los nombres y en el orden indicados en el [apartado 5](#5-estructura-y-organización-de-los-datos).
 > - Cada fila contiene el número de campos esperado y cada recurso tiene un código único.

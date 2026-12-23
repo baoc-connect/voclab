@@ -12,9 +12,9 @@ authors:
     affiliation: "University of Murcia"
     orcid: "https://orcid.org/0000-0002-1677-1059"
 
-version: "1.1.0"
+version: "1.2.0"
 
-date-released: "2026-12-21"
+date-released: "2026-12-23"
 
 doi: "10.5281/zenodo.24729365"
 
@@ -32,9 +32,12 @@ abstract: >-
   Web technologies, supporting multilingual vocabulary editing,
   semantic relationships, external mappings, RDF import and export,
   graph visualization, statistical analysis and public access to
-  validated vocabularies. VocLab is designed for teaching, research
-  and professional applications in knowledge organization,
-  information science and semantic interoperability.
+  validated vocabularies. Read-only interfaces implementing subsets
+  of the JSKOS and Skosmos APIs provide programmatic access, with
+  interactive OpenAPI documentation in English and Spanish.
+  VocLab is designed for teaching, research and professional applications
+  in knowledge organization, information science and semantic
+  interoperability.
 
 keywords:
   - SKOS
@@ -53,3 +56,6 @@ keywords:
   - Information science
   - Digital humanities
   - Vocabulary management
+  - JSKOS
+  - Skosmos
+  - OpenAPI

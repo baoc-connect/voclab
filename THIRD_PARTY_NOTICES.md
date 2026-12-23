@@ -1,6 +1,6 @@
 # Third-Party Software Notices
 
-VocLab incorporates third-party open-source software components to provide user interface, data editing, visualization, email delivery and RDF processing capabilities.
+VocLab incorporates third-party open-source software components to provide user interface, data editing, visualization, email delivery, RDF processing and interactive API documentation capabilities.
 
 VocLab's own source code is distributed under the MIT License. Third-party components remain subject to their respective licenses and copyright notices.
 
@@ -15,6 +15,8 @@ VocLab's own source code is distributed under the MIT License. Third-party compo
 | D3.js | 7.9.0 | ISC | `assets/vendor/d3/` |
 | PHPMailer | 7.2.0 | LGPL 2.1 | `assets/vendor/phpmailer/` |
 | HARDf | Extended distribution | MIT | `assets/vendor/hardf/` |
+| Tabler Icons | Selected SVG icons | MIT | Embedded in `view_vocabulary.php`; license in `assets/vendor/tabler-icons/` |
+| Swagger UI | 5.36.0 | Apache 2.0 | `assets/vendor/swagger-ui/` |
 
 ## 2. Bootstrap
 
@@ -164,7 +166,65 @@ The RDF/XML extension is an independent contribution developed within VocLab and
 
 The original copyright and license notices of HARDf are preserved.
 
-## 9. License scope
+## 9. Tabler Icons
+
+**Distribution:** Selected SVG icons embedded in the vocabulary browsing interface. The upstream release number of this selection is not recorded.
+
+**Copyright:** Copyright (c) 2020-2026 Paweł Kuna.
+
+**License:** MIT License.
+
+**Website:** https://tabler.io/icons
+
+**Source repository:** https://github.com/tabler/tabler-icons
+
+**License file:** [assets/vendor/tabler-icons/LICENSE](assets/vendor/tabler-icons/LICENSE)
+
+VocLab uses the following Tabler icons for vocabulary browsing controls:
+
+| Icon | Purpose |
+|---|---|
+| `sort-a-z` | Alphabetical browsing |
+| `list-tree` | Hierarchical browsing |
+| `category-2` | Collection browsing |
+| `topology-star-3` | Graph visualization |
+| `chart-column` | Vocabulary statistics |
+
+The selected icons are embedded as SVG markup in `view_vocabulary.php`. Their display does not require the Tabler icon font, an external CDN or the complete Tabler Icons package.
+
+The original copyright and MIT license notice are retained in the distribution.
+
+## 10. Swagger UI
+
+**Version:** 5.36.0.
+
+**Copyright notice:** Copyright 2020-2021 SmartBear Software Inc., as stated in the bundled NOTICE file.
+
+**License:** Apache License, Version 2.0.
+
+**Website:** https://swagger.io/tools/swagger-ui/
+
+**Source repository:** https://github.com/swagger-api/swagger-ui
+
+**Bundled release:** https://github.com/swagger-api/swagger-ui/tree/v5.36.0
+
+**License and notice files:**
+
+- [assets/vendor/swagger-ui/LICENSE](assets/vendor/swagger-ui/LICENSE)
+- [assets/vendor/swagger-ui/NOTICE](assets/vendor/swagger-ui/NOTICE)
+- [assets/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt](assets/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt)
+
+Swagger UI provides the interactive documentation available at `/api/docs/`. It displays the OpenAPI definition and allows read-only requests to the implemented JSKOS and Skosmos operations.
+
+The distribution includes the browser JavaScript bundle, stylesheet, source maps and license notices. These files are served locally without requiring Composer, npm or a build process during installation.
+
+VocLab provides its own documentation page and OpenAPI definitions. These application-specific files are separate from the Swagger UI distribution.
+
+Dependencies incorporated into the JavaScript bundle retain their respective licenses and copyright notices. Their bundled notices are preserved in `swagger-ui-bundle.js.LICENSE.txt`.
+
+Redistribution must preserve the applicable license and notice files.
+
+## 11. License scope
 
 The MIT License governing VocLab's own source code does not replace or supersede the licenses applicable to third-party components.
 
@@ -172,7 +232,7 @@ Redistribution of VocLab must preserve the applicable copyright notices, license
 
 Third-party software remains subject to the terms and conditions of its respective licenses.
 
-## 10. Sample vocabularies
+## 12. Sample vocabularies
 
 The sample vocabularies included in `docs/examples/` are not covered by the VocLab software license.
 

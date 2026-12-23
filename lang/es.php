@@ -647,4 +647,27 @@ return [
 
 	'rdf_blank_node' => 'Nodo en blanco',
 	'rdf_blank_node_reference' => 'Referencia al nodo',	
+
+	'copy_resource_uri' => 'Copiar URI',
+    'resource_uri_copied' => 'URI copiada',
+    'resource_uri_copy_failed' => 'No se pudo copiar la URI. Selecciónala y cópiala manualmente.',
+
+    'viewer_scheme' => 'Esquema',
+    'viewer_top_concepts' => 'Conceptos superiores',	
+
+    'my_profile' => 'Mi perfil',
+    'profile_saved' => 'Los cambios se han guardado correctamente.',
+    'profile_save_error' => 'No se han podido guardar los cambios. Revisa los datos e inténtalo de nuevo.',
+    'profile_language_invalid' => 'Selecciona uno de los idiomas disponibles.',
+    'profile_current_password' => 'Contraseña actual',
+    'profile_current_password_help' => 'Necesaria para cambiar el correo electrónico o la contraseña.',
+    'profile_current_password_invalid' => 'La contraseña actual no es correcta.',
+    'profile_password_invalid' => 'La nueva contraseña no puede superar los 72 bytes ni contener caracteres nulos.',	
+
+    // Interactive API documentation.
+    'api_documentation' => 'Documentación de la API',
+    'api_documentation_intro' => 'Consulta los parámetros, formatos y respuestas de cada operación y prueba las peticiones desde esta página.',
+    'api_openapi_definition' => 'Definición OpenAPI (JSON)',
+    'api_documentation_load_error' => 'No se ha podido iniciar la documentación interactiva. Comprueba que los archivos de Swagger UI están subidos correctamente.',	
+
 ];

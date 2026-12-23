@@ -6,6 +6,75 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
+### Added
+
+#### Read-only vocabulary APIs
+
+- JSKOS-compatible and Skosmos-compatible read-only API interfaces under `/api/jskos/` and `/api/skosmos/`.
+- Eleven JSKOS operations covering service capabilities, concept schemes, concepts, top concepts, immediate narrower concepts, ancestors, resource types, resource descriptions, search and suggestions.
+- Twenty-five Skosmos operations covering vocabulary discovery, metadata, resource types, labels, top concepts, immediate and transitive relationships, hierarchical context, collections, RDF data, search, alphabetical indexes, statistics and mappings.
+- Access to public, validated vocabularies without authentication, independently of the browser session.
+- Vocabulary selection through aliases and explicit handling of ambiguous resource URIs.
+- Pagination and `X-Total-Count` response headers where supported.
+- JSKOS resource representations and OpenSearch suggestions with language priorities.
+- RDF resource descriptions and complete vocabulary graphs through Skosmos data operations, supporting JSON-LD, Turtle and RDF/XML.
+- RDF content negotiation through the `Accept` header, with explicit `format` parameters taking precedence.
+- Read-only integration checks with the JSKOS and Skosmos providers in cocoda-sdk.
+
+#### Interactive API documentation
+
+- Public Swagger UI documentation at `/api/docs/`.
+- OpenAPI 3.0.3 definitions covering all 36 implemented operations, including parameters, response structures, formats and errors.
+- English documentation in `docs/api/openapi.json` and Spanish documentation in `docs/api/openapi.es.json`.
+- Automatic documentation selection according to the interface language, with English as the fallback.
+- Support for additional translations through `openapi.{language}.json` files without changing the documentation page.
+- Locally bundled Swagger UI 5.36.0, including its license and dependency notices, without requiring Composer or npm.
+
+#### Concept scheme browsing
+
+- Dedicated concept scheme record displaying available metadata and top concepts.
+- Concept scheme record shown when opening a vocabulary without selecting a resource.
+- Internal links from concept and collection records to the vocabulary's concept scheme.
+- Copy-to-clipboard control for resource URIs.
+- Editing of explicit concept scheme records through the resource editor, with fields adapted to the resource type.
+
+#### User profiles
+
+- Personal profile form at `/account/profile`, accessible through the authenticated user's name.
+- Self-service editing of full name, email address, preferred interface language and password.
+- Email format and uniqueness checks, password confirmation and current-password verification for email or password changes.
+- Invalidation of other sessions and outstanding password recovery links after sensitive profile changes, while retaining the current session.
+- Immediate refresh of the displayed user name and selected interface language after saving.
+
+### Changed
+
+#### Browsing interface
+
+- Empty property sections are omitted from resource records.
+- Resource URIs and concept scheme links are displayed beside their respective labels.
+- Compact, consistent spacing in shared application headers, preserving the logo dimensions.
+- User name and role displayed on the same line, with the role in parentheses.
+- User information and language controls aligned with the bottom of the logo.
+- Navigation controls represented by locally embedded Tabler SVG icons with translated tooltips and accessible labels.
+- Responsive navigation controls that wrap when horizontal space is insufficient.
+- Download controls aligned with the vocabulary information block.
+- User-profile and vocabulary-title links displayed consistently without underlining.
+- Redundant View and Review action buttons removed from vocabulary listings; vocabulary titles remain the access links.
+
+#### RDF export
+
+- Collections automatically receive `skos:inScheme` statements pointing to the vocabulary's canonical concept scheme, matching the existing behavior for concepts.
+
+### Fixed
+
+- Navigation controls being clipped when interface elements are enlarged.
+- Text navigation buttons briefly appearing before icons when changing the interface language.
+- Excessive spacing between notations and labels in resource records.
+- Unnecessary indentation of resource links without a notation.
+- Loss of the information panel's scroll position when toggling notation sorting.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

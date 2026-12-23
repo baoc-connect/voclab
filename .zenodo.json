@@ -1,8 +1,8 @@
 {
     "title": "VocLab: SKOS Controlled Vocabulary Management",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "upload_type": "software",
-    "description": "<p>VocLab is an open-source web application for creating, managing, validating, exploring and publishing SKOS controlled vocabularies, including thesauri, taxonomies, concept schemes and other knowledge organization systems.</p><p>It combines a tabular data model with Semantic Web technologies, supporting multilingual vocabulary editing, semantic relationships, external mappings, RDF import and export, graph visualization, statistical analysis and public access to validated vocabularies.</p><p>VocLab is designed for teaching, research and professional applications in knowledge organization, information science and semantic interoperability.</p><p>The VocLab software is distributed under the MIT License. Third-party libraries and example datasets retain their respective licenses and reuse conditions, as documented in the repository.</p>",
+    "description": "<p>VocLab is an open-source web application for creating, managing, validating, exploring and publishing SKOS controlled vocabularies, including thesauri, taxonomies, concept schemes and other knowledge organization systems.</p><p>It combines a tabular data model with Semantic Web technologies, supporting multilingual vocabulary editing, semantic relationships, external mappings, RDF import and export, graph visualization, statistical analysis and public access to validated vocabularies.</p><p>Read-only interfaces implementing subsets of the JSKOS and Skosmos APIs provide programmatic access through 36 operations. Interactive OpenAPI documentation is available in English and Spanish, with support for additional translations.</p><p>VocLab is designed for teaching, research and professional applications in knowledge organization, information science and semantic interoperability.</p><p>The VocLab software is distributed under the MIT License. Third-party libraries and example datasets retain their respective licenses and reuse conditions, as documented in the repository.</p>",
     "creators": [
         {
             "name": "Pastor-Sánchez, Juan-Antonio",
@@ -29,6 +29,9 @@
         "Information retrieval",
         "Information science",
         "Digital humanities",
-        "Vocabulary management"
+        "Vocabulary management",
+        "JSKOS",
+        "Skosmos",
+        "OpenAPI"
     ]
 }

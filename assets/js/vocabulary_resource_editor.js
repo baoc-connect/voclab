@@ -459,7 +459,27 @@
 
             let fieldIndex = 0;
 
+            const excludedSchemeFields = new Set([
+                'broader',
+                'narrower',
+                'related',
+                'memberOf',
+                'exactMatch',
+                'closeMatch',
+                'broadMatch',
+                'narrowMatch',
+                'relatedMatch'
+            ]);
+
             payload.headers.forEach(function (name) {
+                // Scheme descriptions do not use concept relationships.
+                if (
+                    type === 'conceptscheme'
+                    && excludedSchemeFields.has(name)
+                ) {
+                    return;
+                }
+
                 appendField(
                     name,
                     payload.resource[name],
@@ -469,7 +489,7 @@
                         : modal.dataset.multivalueHelp
                 );
 
-                // Display the derived field between broader and related.
+                // Display the derived field only for concepts.
                 if (name === 'broader' && type === 'concept') {
                     appendField(
                         'narrower',

@@ -175,9 +175,17 @@ if ($vocabulary['validation_status'] === 'valid') {
 		$model_namespaces
 	);
 
+    require_once __DIR__ . '/app/vocabulary_viewer_model.php';
+
+    $model = voclab_viewer_prepare_scheme(
+        $model,
+        $vocabulary
+    );
+
     $model['available_languages'] = $available_languages;
     $model['display_language'] = $preferred_language;
     $model['title'] = $vocabulary['title'];
+	$model['description'] = (string) ($vocabulary['description'] ?? '');
 	$model['namespaces'] = $model_namespaces;
 }
 
@@ -292,6 +300,9 @@ $viewer_i18n = [
 	'type' => t('type'),
 	'uri' => t('uri'),
 
+    'viewer_scheme' => t('viewer_scheme'),
+    'viewer_top_concepts' => t('viewer_top_concepts'),
+	
 	'search_placeholder' => t('search_placeholder'),
 	'clear_search' => t('clear_search'),
 	'all' => t('all'),
@@ -312,6 +323,10 @@ $viewer_i18n = [
 	'search_query' => t('search_query'),
 	'without_language' => t('without_language'),
 	'opens_new_window' => t('opens_new_window'),
+
+	'copy_resource_uri' => t('copy_resource_uri'),
+    'resource_uri_copied' => t('resource_uri_copied'),
+    'resource_uri_copy_failed' => t('resource_uri_copy_failed'),	
 
 	'definitions' => t('definitions'),
 	'scope_notes' => t('scope_notes'),
@@ -491,7 +506,7 @@ $viewer_i18n = [
 		</nav>
 
 		<section class="mb-3">
-			<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+			<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
 				<div class="d-flex flex-wrap align-items-end gap-4">
 					<div>
 						<h2 class="vocabulary-title mb-2">
@@ -668,27 +683,144 @@ $viewer_i18n = [
 				<div class="voclab-layout">
 					<div class="voclab-left card shadow-sm">
 						<div class="card-body">
-							<div class="tabs btn-group mb-3" role="group" aria-label="<?= e('views') ?>">
-								<button type="button" class="tab-button btn btn-outline-primary active" data-view="az">
-									<?= e('az') ?>
+							<!--
+								Tabler Icons, Copyright (c) 2020-2026 Paweł Kuna.
+								MIT license: assets/vendor/tabler-icons/LICENSE.
+							-->
+							<div
+								class="tabs btn-group mb-3 voclab-navigation-icons"
+								role="group"
+								aria-label="<?= e('views') ?>"
+							>
+								<button
+									type="button"
+									class="tab-button btn btn-outline-primary active"
+									data-view="az"
+									title="<?= e('az') ?>"
+									aria-label="<?= e('az') ?>"
+								>
+									<svg
+										class="voclab-nav-icon"
+										width="24" height="24" viewBox="0 0 24 24"
+										fill="none" stroke="currentColor" stroke-width="2"
+										stroke-linecap="round" stroke-linejoin="round"
+										aria-hidden="true" focusable="false"
+									>
+										<path d="M16 8h4l-4 8h4" />
+										<path d="M4 16v-6a2 2 0 1 1 4 0v6" />
+										<path d="M4 13h4" />
+										<path d="M11 12h2" />
+									</svg>
+									<span class="visually-hidden"><?= e('az') ?></span>
 								</button>
 
-								<button type="button" class="tab-button btn btn-outline-primary" data-view="hierarchy">
-									<?= e('hierarchy') ?>
+								<button
+									type="button"
+									class="tab-button btn btn-outline-primary"
+									data-view="hierarchy"
+									title="<?= e('hierarchy') ?>"
+									aria-label="<?= e('hierarchy') ?>"
+								>
+									<svg
+										class="voclab-nav-icon"
+										width="24" height="24" viewBox="0 0 24 24"
+										fill="none" stroke="currentColor" stroke-width="2"
+										stroke-linecap="round" stroke-linejoin="round"
+										aria-hidden="true" focusable="false"
+									>
+										<path d="M9 6h11" />
+										<path d="M12 12h8" />
+										<path d="M15 18h5" />
+										<path d="M5 6v.01" />
+										<path d="M8 12v.01" />
+										<path d="M11 18v.01" />
+									</svg>
+									<span class="visually-hidden"><?= e('hierarchy') ?></span>
 								</button>
 
-								<button type="button" class="tab-button btn btn-outline-primary" data-view="groups">
-									<?= e('collections') ?>
+								<button
+									type="button"
+									class="tab-button btn btn-outline-primary"
+									data-view="groups"
+									title="<?= e('collections') ?>"
+									aria-label="<?= e('collections') ?>"
+								>
+									<svg
+										class="voclab-nav-icon"
+										width="24" height="24" viewBox="0 0 24 24"
+										fill="none" stroke="currentColor" stroke-width="2"
+										stroke-linecap="round" stroke-linejoin="round"
+										aria-hidden="true" focusable="false"
+									>
+										<path d="M14 4h6v6h-6l0 -6" />
+										<path d="M4 14h6v6h-6l0 -6" />
+										<path d="M14 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+										<path d="M4 7a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+									</svg>
+									<span class="visually-hidden"><?= e('collections') ?></span>
 								</button>
 
-								<button type="button" class="tab-button btn btn-outline-primary" data-view="graph">
-									<?= e('graph') ?>
+								<button
+									type="button"
+									class="tab-button btn btn-outline-primary"
+									data-view="graph"
+									title="<?= e('graph') ?>"
+									aria-label="<?= e('graph') ?>"
+								>
+									<svg
+										class="voclab-nav-icon"
+										width="24" height="24" viewBox="0 0 24 24"
+										fill="none" stroke="currentColor" stroke-width="2"
+										stroke-linecap="round" stroke-linejoin="round"
+										aria-hidden="true" focusable="false"
+									>
+										<path d="M10 19a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M18 5a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M10 5a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M6 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M18 19a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M14 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M22 12a2 2 0 1 0 -4 0a2 2 0 0 0 4 0" />
+										<path d="M6 12h4" />
+										<path d="M14 12h4" />
+										<path d="M15 7l-2 3" />
+										<path d="M9 7l2 3" />
+										<path d="M11 14l-2 3" />
+										<path d="M13 14l2 3" />
+									</svg>
+									<span class="visually-hidden"><?= e('graph') ?></span>
 								</button>
 
-								<button type="button" class="tab-button btn btn-outline-primary" data-view="statistics" id="statistics-button">
-									<?= e('statistics') ?>
+								<button
+									type="button"
+									class="tab-button btn btn-outline-primary"
+									data-view="statistics"
+									id="statistics-button"
+									title="<?= e('statistics') ?>"
+									aria-label="<?= e('statistics') ?>"
+								>
+									<svg
+										class="voclab-nav-icon"
+										width="24" height="24" viewBox="0 0 24 24"
+										fill="none" stroke="currentColor" stroke-width="2"
+										stroke-linecap="round" stroke-linejoin="round"
+										aria-hidden="true" focusable="false"
+									>
+										<path d="M4 20h3" />
+										<path d="M17 20h3" />
+										<path d="M10.5 20h3" />
+										<path d="M4 16h3" />
+										<path d="M17 16h3" />
+										<path d="M10.5 16h3" />
+										<path d="M4 12h3" />
+										<path d="M17 12h3" />
+										<path d="M10.5 12h3" />
+										<path d="M4 8h3" />
+										<path d="M17 8h3" />
+										<path d="M4 4h3" />
+									</svg>
+									<span class="visually-hidden"><?= e('statistics') ?></span>
 								</button>
-
 							</div>
 
 							<div id="left-panel"></div>

@@ -4,6 +4,10 @@
 
 RewriteEngine On
 
+# Read-only API interfaces.
+
+RewriteRule ^api/(jskos|skosmos)(/.*)?$ api.php [END]
+
 # Public vocabulary catalogue.
 
 RewriteRule ^voc/?$ index.php [END]
@@ -46,3 +50,11 @@ RewriteRule ^reset-password/?$ reset_password.php [END]
 # Interface preferences.
 
 RewriteRule ^language/?$ change_language.php [END]
+
+# Authenticated user profile.
+
+RewriteRule ^account/profile/?$ profile.php [END]
+
+# Interactive API documentation.
+
+RewriteRule ^api/docs/?$ api_docs.php [END]

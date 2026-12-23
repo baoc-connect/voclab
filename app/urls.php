@@ -392,6 +392,9 @@ function safe_return_url(mixed $url): string
 
     // Allow navigation pages, but not destructive endpoints.
     $patterns = [
+        '#\A(?:api/docs|api_docs\.php)\z#',
+
+        '#\A(?:account/profile|profile\.php)\z#',
 
         '#\A\z#',
 

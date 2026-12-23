@@ -215,6 +215,20 @@ function add_collection_triples(array &$triples, array $resource, array $model):
 
 	add_resource_triple($triples, $collection_uri, 'rdf:type', 'skos:Collection');
 
+	// Associate the collection with the vocabulary's concept scheme.
+	$scheme_uri = normalize_scheme_uri(
+		(string) ($model['base_uri'] ?? '')
+	);
+
+	if ($scheme_uri !== '') {
+		add_resource_triple(
+			$triples,
+			$collection_uri,
+			'skos:inScheme',
+			$scheme_uri
+		);
+	}
+    
 	add_common_literal_triples($triples, $collection_uri, $resource);
 
 	foreach ($resource['members'] ?? [] as $member_code) {

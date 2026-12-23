@@ -4,8 +4,8 @@
 
 # VocLab: User Guide
 
-**VocLab version** 1.0  
-**Date** November 2026
+**VocLab version:** 1.2.0  
+**Date:** December 2026
 
 ## Table of contents
 
@@ -48,7 +48,7 @@ VocLab provides tools for the following tasks.
 - Consult vocabulary statistics.
 - Export vocabularies in tabular and RDF formats.
 
-VocLab is designed for working with structured vocabularies. You define relationships using resource identifiers in the table and can then explore the resulting hierarchies visually.
+VocLab is designed for working with structured vocabularies. Relationships are defined using resource identifiers in the table, and the resulting hierarchies can then be explored visually.
 
 ### Basic concepts
 
@@ -76,30 +76,49 @@ Administrators can manage all vocabularies and user accounts.
 
 ## 2. Accessing VocLab
 
-Open the VocLab web address in your browser. To create or edit vocabularies, select the sign-in icon in the upper-right corner of the home page.
+VocLab is accessed through its web address. Creating or editing vocabularies requires authentication through the sign-in icon in the upper-right corner of the home page.
 
-In the **Sign in** form, enter your username or registered email address and your password. Select **Sign in**. If your credentials are correct, VocLab opens the home page with the available vocabularies. If they are incorrect, a message appears and you can try again.
+In the **Sign in** form, enter the account username or registered email address and password, then select **Sign in**. Valid credentials open the home page with the available vocabularies. Otherwise, an error message appears and another attempt can be made.
 
-When accessing a page that requires authentication directly, VocLab displays the sign-in form. After signing in, the user returns to the originally requested page, provided that they have the necessary access permissions.
+When a page requiring authentication is accessed directly, VocLab displays the sign-in form. After authentication, the user returns to the originally requested page, provided that the account has the necessary access permissions.
 
-If you have forgotten your password, select **Forgot your password?** in the sign-in form.
+For password recovery, select **Forgot your password?** in the sign-in form and complete the following steps:
 
-1. Enter the email address associated with your account.
+1. Enter the email address associated with the account.
 2. Submit the password reset request.
-3. Check your email.
+3. Check the email account.
 4. Open the password reset link.
 5. Enter and confirm a new password.
 6. Save the new password.
 
-The link is valid for **30 minutes** and can be used once. If it expires, request another one. For security, VocLab gives the same response whether or not the address belongs to an existing account. It also limits repeated requests for the same account within a 60-second interval while the recent request remains on record.
+The link is valid for **30 minutes** and can be used once. An expired link requires a new request. For security, VocLab gives the same response whether or not the address belongs to an existing account. It also limits repeated requests for the same account within a 60-second interval while the recent request remains on record.
 
-Use the language selector to choose the interface language. Languages appear under their own names, such as **Español** and **English**. Both are included in the initial distribution.
+The language selector controls the interface language. Languages appear under their own names, such as **Español** and **English**. Both are included in the initial distribution.
 
-VocLab keeps the selected language for the session. If you have not selected a language, it uses your account preference or the application default.
+The selected language is retained for the session. Without an explicit selection, VocLab uses the preferred language stored in the account or the application default.
 
-**The interface language is independent of the vocabulary languages.** You can use VocLab in English while working with a vocabulary that has labels in Spanish, English and French.
+**The interface language is independent of the vocabulary languages.** For example, an English interface can be used with a vocabulary containing labels in Spanish, English and French.
 
-To sign out, select the sign-out icon in the upper-right corner. This ends your session and returns you to the sign-in page. Sign out after using a shared computer.
+Selecting the sign-out icon in the upper-right corner ends the session and returns to the sign-in page. Signing out is recommended after using a shared computer.
+
+### My profile
+
+After authentication, selecting the user's name in the header opens **My profile**.
+
+The form allows the following information to be changed:
+
+- **Full name:** the name displayed in the interface. This does not change the username used to sign in.
+- **Email address:** must have a valid format and must not belong to another account.
+- **Preferred language:** is stored in the account and applied to the interface after saving.
+- **Password:** requires the current password and the new password entered twice.
+
+Changing the email address also requires the current password.
+
+Leaving both new-password fields empty preserves the existing password. Select **Save changes** to apply modifications or **Cancel** to leave without saving.
+
+Changing the email address or password invalidates the account's other sessions and outstanding password reset links. The session used to make the change remains active.
+
+The personal profile does not allow changes to the username or role. These operations are handled through user administration.
 
 ## 3. Home page and navigation
 
@@ -132,14 +151,14 @@ Each listing provides a search field for filtering its contents:
 - Administrator listings support searching by alias, title, description or creator.
 - **My vocabularies** supports searching by alias, title or description.
 
-Filtering is performed as you type, regardless of letter case or accents. Each listing displays the number of matching vocabularies relative to the total number available.
+Filtering is performed as text is entered, regardless of letter case or accents. Each listing displays the number of matching vocabularies relative to the total number available.
 
 Management listings allow vocabularies to be sorted by any data column. Select the corresponding column header button to change the sorting criterion or direction.
 
 VocLab uses the following validation statuses.
 
 - **Valid** means the vocabulary has passed validation. It can be browsed and exported.
-- **Pending** means the vocabulary has issues or still needs to pass validation. You can review it and edit it to correct the reported issues.
+- **Pending** means the vocabulary has issues or still needs to pass validation. It can be reviewed and edited to correct the reported issues.
 - **Invalid** is a status VocLab can use for content that fails validation. In the usual creation and editing workflows, vocabularies with errors are kept as pending for review.
 
 ### Vocabulary visibility
@@ -151,26 +170,26 @@ Vocabularies can be public or private.
 
 ### Available operations
 
-- **View** opens the vocabulary for browsing.
-- **Review** shows validation errors in a pending vocabulary.
-- **Edit** opens the vocabulary metadata or content for editing, depending on the user's permissions.
-- **Permissions** allows authorized users to manage vocabulary collaborators.
-- **Delete** removes the vocabulary after confirmation.
+Selecting a **vocabulary title** opens it. The **Actions** column contains the management operations available according to the user's permissions:
 
-The available actions depend on the vocabulary status and your permissions.
+- **Edit:** modifies vocabulary metadata or content.
+- **Permissions:** manages authorized collaborators.
+- **Delete:** removes the vocabulary after confirmation.
+
+Vocabularies awaiting validation must be reviewed through the editing interface to correct their errors before browsing and export become available.
 
 ## 4. Creating vocabularies
 
 ### Preparing a vocabulary
 
-In VocLab, you can create a vocabulary from scratch or import an existing one. To import a vocabulary, use a tabular file that follows the VocLab structure (CSV, TSV, TXT or TBL), or a SKOS vocabulary in Turtle, N-Triples or RDF/XML.
+VocLab supports creating a vocabulary from scratch or importing an existing one. To import a vocabulary, use a tabular file that follows the VocLab structure (CSV, TSV, TXT or TBL), or a SKOS vocabulary in Turtle, N-Triples or RDF/XML.
 
 1. Sign in and select **New vocabulary**.
 2. Enter the vocabulary metadata.
 3. Leave the **Source file** field empty to start from scratch. To import an existing vocabulary, select its file.
 4. Set the vocabulary visibility and select **Save**.
 
-If you leave the **Source file** field empty, VocLab creates a concept scheme with no concepts or collections. The title becomes the scheme’s preferred label. If you enter a description, it becomes the scheme’s definition. VocLab assigns both values to the first language in the list of available languages. After saving, open the table editor to add your first resources.
+If the **Source file** field is left empty, VocLab creates a concept scheme with no concepts or collections. The title becomes the scheme’s preferred label. If a description is provided, it becomes the scheme’s definition. VocLab assigns both values to the first language in the list of available languages. After saving, open the table editor to add the first resources.
 
 The creation form uses the following metadata fields.
 
@@ -183,7 +202,7 @@ The creation form uses the following metadata fields.
 
 ### The import process
 
-During import, VocLab may detect structural or labeling errors. You can review and correct them by editing the data in VocLab. The vocabulary becomes available for browsing once it passes validation.
+During import, VocLab may detect structural or labeling errors. These errors can be reviewed and corrected by editing the data in VocLab. The vocabulary becomes available for browsing once it passes validation.
 
 | Check | Examples |
 |---|---|
@@ -384,7 +403,7 @@ To add a concept, insert a row with `concept` in the `resource_type` column. Thi
 |---|---|---|
 | `concept` | `c_6501` | `artículo@es` |
 
-You can initially leave other columns empty when there is no information to add. Add concepts to the source file before uploading it or add them directly in the VocLab table editor.
+Other columns may initially remain empty when no information is available. Add concepts to the source file before uploading it or add them directly in the VocLab table editor.
 
 The `prefLabel` column contains the main designations of a resource and corresponds to `skos:prefLabel`. A concept can have preferred labels in multiple languages.
 
@@ -513,20 +532,34 @@ c_2659 → c_0640 → c_0812 → c_2659
 
 ## 8. Concept schemes and collections
 
-VocLab represents a concept scheme using the `conceptscheme` resource type, which corresponds to `skos:ConceptScheme`. A scheme identifies the knowledge organization system to which the concepts belong.
+### 8.1. Concept scheme
 
-| `resource_type` | `code` | `prefLabel` |
+Every vocabulary has a concept scheme, identified in RDF by the class `skos:ConceptScheme`. Its URI is the **base URI defined in the vocabulary metadata**.
+
+An optional `conceptscheme` row can provide labels, notes and additional properties:
+
+| resource_type | code | prefLabel |
 |---|---|---|
-| `conceptscheme` | `cs_coar` | `Vocabulario controlado para tipos de recursos@es` |
+| conceptscheme | cs_coar | Vocabulario controlado para tipos de recursos@es |
 
-VocLab allows one `conceptscheme` per vocabulary. Concepts with an empty `broader` field are treated as root concepts.
+At most one explicit row of this type is allowed per vocabulary.
 
-| `code` | `prefLabel` | `broader` |
+The row code identifies the element within the table, but **it is not appended to the base URI to construct the scheme URI**. For example, with the base URI `https://example.org/thesaurus/`, the scheme URI is also `https://example.org/thesaurus/`, regardless of the row code.
+
+Without a `conceptscheme` row, VocLab still represents the scheme using the general vocabulary metadata. The browsing record uses the vocabulary title and description as fallback information when the corresponding labels or definition are missing.
+
+Opening a vocabulary without selecting a resource displays the scheme record, including its available properties and top concepts.
+
+### 8.2. Top concepts
+
+Concepts with an empty `broader` field are treated as root or top concepts.
+
+| code | prefLabel | broader |
 |---|---|---|
-| `c_ddb1` | `conjunto de datos@es` | |
-| `c_5ce6` | `software@es` | |
+| c_ddb1 | conjunto de datos@es | |
+| c_5ce6 | software@es | |
 
-Root concepts can serve as entry points to the hierarchy. VocLab identifies them by the absence of broader relationships.
+These concepts serve as entry points in the hierarchy and appear in the scheme record. During RDF export, VocLab generates the corresponding `skos:topConceptOf` and `skos:hasTopConcept` relationships.
 
 ### 8.3. Collections
 
@@ -571,7 +604,7 @@ Before adding a mapping, read the description of the external concept and check 
 
 ## 10. Editing vocabularies
 
-After signing in, select **Edit** on the home page for a vocabulary you have permission to edit. The editing interface has two tabs, **Metadata** and **Content**.
+After signing in, select **Edit** on the home page for a vocabulary for which the account has editing permissions. The editing interface has two tabs, **Metadata** and **Content**.
 
 ### Metadata
 
@@ -581,7 +614,7 @@ The alias can be changed provided that the new value meets the applicable requir
 
 Changing the alias changes the browsing, management and export URLs of the vocabulary, as well as the URLs of its resources. Links based on the previous alias are not automatically redirected. It is therefore recommended to preserve the alias once the vocabulary URLs have been published or shared.
 
-You can also import a new source file to replace the vocabulary content. Select **Save changes** to apply your changes.
+A new source file can also be imported to replace the vocabulary content. Select **Save changes** to apply the changes.
 
 ### Namespaces
 
@@ -607,7 +640,7 @@ Turtle and RDF/XML import recover namespace declarations. If an imported prefix 
 
 ### Editing content
 
-The **Content** tab contains a table editor based on Tabulator. You can edit cells, search the table, add or delete rows, sort columns, move between pages and select the number of records displayed per page.
+The **Content** tab contains a table editor based on Tabulator. The editor supports editing cells, searching the table, adding or deleting rows, sorting columns, moving between pages and selecting the number of records displayed per page.
 
 To edit a value, locate its row, select the cell and enter the new value. Press Enter or select another cell to confirm the cell edit.
 
@@ -620,13 +653,13 @@ articolo in rivista@it
 article@fr
 ```
 
-When you save, VocLab converts the line-separated values to the tabular format:
+When the vocabulary is saved, VocLab converts the line-separated values to the tabular format:
 
 ```text
 journal article@en|artículo@es|articolo in rivista@it|article@fr
 ```
 
-To add a resource, select the **Add** button that corresponds to where you want to insert the row. Enter a unique identifier, add the necessary labels and relationships, and select **Save changes**. New rows must meet the same requirements as imported rows.
+To add a resource, select the **Add** button that corresponds to the required insertion position. Enter a unique identifier, add the necessary labels and relationships, and select **Save changes**. New rows must meet the same requirements as imported rows.
 
 To delete a resource, select its row, select **Delete selected row** and confirm. Then select **Save changes**. Before deleting a resource, check whether other rows reference its code. Update any affected references in `broader`, `related` or `memberOf` to avoid validation errors.
 
@@ -634,7 +667,7 @@ To delete a resource, select its row, select **Delete selected row** and confirm
 
 The editor’s global search field finds rows by values in their columns, including resource labels, codes, relationships and other field values. Clear the search to display the full table again.
 
-The editor initially displays fifteen records per page. You can change the page size and use the navigation controls to move between pages.
+The editor initially displays fifteen records per page. The page size can be changed, and navigation controls provide access to the different pages.
 
 ### Saving changes
 
@@ -647,6 +680,10 @@ Editing from a resource record follows a different procedure: validation errors 
 ### Editing a resource from its record
 
 Users with editing permissions can modify a resource directly from its browsing record. Select **Edit** to open a window showing its current field values in a vertical form.
+
+The scheme record also supports editing its `conceptscheme` row when that row exists and the account has editing permissions. The form displays available descriptive fields, including labels, notations, notes and additional RDF properties. Hierarchical relationships, associative relationships, collection membership and external mapping columns are omitted.
+
+If the scheme is represented only through general vocabulary metadata, an explicit `conceptscheme` row must first be added through the table editor before its description can be edited from the record.
 
 Field labels include the corresponding column name in parentheses. Values retain the tabular storage syntax: multivalued fields use `|` as a separator, and language-tagged values retain their language tags, for example, `Bibliotecas@es|Libraries@en`. The escapes `\|` and `\\` represent a literal pipe and a backslash, respectively.
 
@@ -689,9 +726,11 @@ Unlike the table editor, editing from a resource record does not allow invalid c
 
 #### Identifier changes and simultaneous editing
 
-Changing `code` updates internal references in `broader`, `related` and `memberOf`. It also changes the resource URI and browsing URL. External mappings and IRIs written in `otherProperties` are not automatically rewritten. Review those references before changing a published identifier.
+Changing the `code` of a concept or collection updates internal references in `broader`, `related` and `memberOf`. It also changes the resource URI and browsing URL. External mappings and IRIs written in `otherProperties` are not automatically rewritten. These references should be reviewed before changing a published identifier.
 
-If the vocabulary changes while the form is open, saving is rejected to avoid overwriting another edit. Entered values remain available, and **Save** is disabled. Copy any changes you want to retain before cancelling and reopening the resource. An expired session or revoked permissions also prevents further saving.
+Changing the code of a `conceptscheme` row does not change the scheme URI, which remains the vocabulary base URI.
+
+If the vocabulary changes while the form is open, saving is rejected to avoid overwriting another edit. Entered values remain available, and **Save** is disabled. Any changes to be retained should be copied before cancelling and reopening the resource. An expired session or revoked permissions also prevents further saving.
 
 ## 11. Validation and error correction
 
@@ -742,19 +781,30 @@ Automatic validation checks formal rules and selected semantic constraints. Edit
 
 ## 12. Browsing and visualizing vocabularies
 
-Once a vocabulary passes validation, you can explore its concepts and relationships in several views. The **navigation panel** lets you select a view. The **information panel** shows the selected resource’s labels, properties and relationships.
+Once a vocabulary passes validation, its concepts and relationships can be explored through several views.
 
-The **A-Z** view lists concepts alphabetically by label. Use it to find a concept by name, review vocabulary terminology or browse concepts across different branches. Select a concept to open its record.
+Opening a vocabulary without selecting a resource displays the concept scheme record, including its metadata and top concepts.
 
-The **Hierarchy** view shows broader and narrower relationships. It starts with root concepts, which have no broader concept. Expand a branch to explore its narrower concepts and examine how the vocabulary is organized.
+The interface has two main areas:
 
-The **Collections** tab lets you browse collections and subcollections. Within a collection, VocLab displays hierarchical relationships among **its direct concept members**. A concept whose broader concept falls outside the collection can appear as a root within that collection. The expansion controls distinguish collections from concepts.
+- **Navigation panel:** provides access to the vocabulary browsing views.
+- **Information panel:** displays the selected resource's labels, properties and relationships.
 
-Collections can represent the facets of a taxonomy. A faceted taxonomy organizes concepts along independent dimensions of classification. In VocLab, each facet can be represented by a collection. Use `memberOf` to assign concepts to collections and `broader` to define their hierarchy. The same collection structure can represent thematic groups or other selections of concepts.
+On larger screens, the navigation list and the information panel have independent scrolling.
 
-Use **Graph** to explore resources and their relationships visually. The graph can reveal connections between concepts and between different areas of the vocabulary.
+Navigation controls use icons for **A-Z**, **Hierarchy**, **Collections**, **Graph** and **Statistics**. Hovering over a button or focusing it with the keyboard displays its descriptive tooltip.
 
-Depending on the selected resource and the data available, its record can show the following information.
+The **A-Z** view lists concepts alphabetically by label. It supports finding concepts by name, reviewing terminology and browsing across different branches. Selecting a concept opens its record.
+
+The **Hierarchy** view shows broader and narrower relationships, starting with root concepts that have no broader concept. Expanding a branch reveals its narrower concepts.
+
+The **Collections** view provides access to collections and subcollections. Within a collection, VocLab displays hierarchical relationships among **its direct concept members**. A concept whose broader concept falls outside the collection can appear as a root within that collection. Expansion controls distinguish collections from concepts.
+
+Collections can represent the facets of a taxonomy. A faceted taxonomy organizes concepts along independent dimensions of classification. In VocLab, each facet can be represented by a collection. The `memberOf` field assigns concepts to collections, while `broader` defines their hierarchy. The same collection structure can represent thematic groups or other selections of concepts.
+
+The **Graph** option displays resources and their relationships visually, helping identify connections between concepts and different areas of the vocabulary.
+
+Depending on the selected resource and the available data, its record can display:
 
 - Code and identifier.
 - Preferred, alternative and hidden labels.
@@ -765,11 +815,17 @@ Depending on the selected resource and the data available, its record can show t
 - External identifiers.
 - Additional RDF properties, including language tags, datatypes and nested blank-node descriptions.
 
+Only sections containing information are displayed. Empty property sections are omitted.
+
+The **URI** line displays the resource identifier and a control for copying it to the clipboard.
+
+Concept and collection records include a **Scheme** link. Its text displays the scheme URI, while the link opens the scheme record within VocLab.
+
 Authorized users can select **Edit** in a resource record to modify it without leaving the browsing interface. See [Editing a resource from its record](#editing-a-resource-from-its-record).
 
 ### Direct access and URL-based navigation
 
-VocLab uses clean URLs to facilitate direct access to vocabularies and their resources.
+VocLab uses clean URLs for direct access to vocabularies and their resources.
 
 Each vocabulary has a URL based on its alias. For example:
 
@@ -777,43 +833,69 @@ Each vocabulary has a URL based on its alias. For example:
 https://example.org/voclab/voc/video-games-2026
 ```
 
-Resources can be accessed directly by adding their code to the vocabulary URL:
+Resources can be accessed by adding their code to the vocabulary URL:
 
 ```text
 https://example.org/voclab/voc/video-games-2026/VG001
 ```
 
-This mechanism is independent of the resource type and can be used to access concepts, collections and concept schemes. Codes containing certain special characters are represented using URL-safe encoding.
+This mechanism is independent of resource type and supports concepts, collections and concept schemes. Codes containing certain special characters use URL-safe encoding.
 
-When a resource is selected from the navigation views, resource relationships, search results or the graph, VocLab updates the URL without reloading the page.
+Selecting a resource from navigation views, relationships, search results or the graph updates the URL without reloading the page.
 
-This functionality allows users to:
+This supports:
 
-- Access a resource directly.
-- Copy and share vocabulary and resource URLs.
-- Save links as browser bookmarks.
-- Open resources in new tabs.
-- Use the browser's back and forward buttons to navigate through previously viewed resources.
+- Direct access to resources.
+- Copying and sharing vocabulary and resource URLs.
+- Saving browser bookmarks.
+- Opening resources in new tabs.
+- Using the browser's back and forward buttons to revisit previously viewed resources.
 
-Direct access through a URL does not change the vocabulary access permissions. Access to private vocabularies requires authentication and the appropriate permissions.
+Direct access does not change vocabulary permissions. Private vocabularies require authentication and the appropriate access permissions.
 
-The interface language is managed independently of URLs. VocLab browsing URLs do not replace the URI identifiers used in the RDF representation of the vocabulary.
+The interface language is managed independently of URLs. VocLab browsing URLs do not replace the URI identifiers used in the RDF representation.
 
 ### Sorting by notation
 
-Turn on **Sort by notation**, next to the vocabulary title, to browse a classification by its codes. In **Hierarchy**, VocLab sorts root concepts and the children of each branch by notation. In a concept record, the same switch sorts the lists of broader, narrower and related concepts.
+The **Sort by notation** switch, beside the vocabulary title, changes the ordering of classification resources.
 
-When the switch is on, the notation appears in a small box before the label. Concepts without a notation appear at the end of each list. Turn the switch off to return to sorting by label. The **A-Z** view uses alphabetical order.
+In **Hierarchy**, root concepts and the children of each branch are sorted by notation. In resource records, the same criterion applies to lists of broader, narrower and related concepts and to the scheme's top concepts.
+
+When enabled, the notation appears in a small box beside the label. Resources without a notation do not reserve an empty notation column and appear at the end of the relevant list.
+
+Disabling the switch restores label-based ordering. The **A-Z** view retains alphabetical ordering.
+
+Changing the switch preserves the information panel's scroll position.
 
 ### Searching for resources
+
+The browsing interface provides a search form:
 
 1. Select the search language.
 2. Enter the search text.
 3. Select **Search**.
 4. Review the results.
-5. Select the resource you want to view.
+5. Select the required resource.
 
-Search uses resource labels. You can search in a specific language or across all available languages. Select **Clear** to remove the query.
+Search uses resource labels and can cover a specific language or all available languages. **Clear** removes the query.
+
+### API access
+
+Public vocabularies that have passed validation can also be queried through the JSKOS and Skosmos interfaces without signing in.
+
+The API supports resource retrieval, labels and relationships, hierarchy and collection navigation, search, indexes, statistics and mappings. These interfaces are read-only.
+
+Each installation provides interactive documentation at `/api/docs/`, relative to the VocLab installation root. Parameters can be inspected and requests executed directly from the browser:
+
+1. Expand the required operation.
+2. Select **Try it out**.
+3. Enter the parameters.
+4. Select **Execute**.
+5. Inspect the request URL, HTTP status, headers and response.
+
+Documentation follows the selected interface language when a translation exists and falls back to English otherwise. The documentation language is independent of the parameters controlling the vocabulary data languages.
+
+The [demonstration instance provides interactive documentation](https://gicd4.atica.um.es/voclab/api/docs/). The definitions are also available as [OpenAPI in English](api/openapi.json) and [OpenAPI in Spanish](api/openapi.es.json).
 
 ## 13. Statistics and indicators
 
@@ -837,7 +919,7 @@ Structural statistics include:
 
 VocLab also provides indicators for terminology equivalents, concept connectivity, descriptive enrichment, annotation coverage, ambiguity and external mappings. Interpret these measures in light of their definitions and the vocabulary’s domain. For example, the number of associative relationships alone cannot establish vocabulary quality.
 
-Concept-level statistics help you examine individual concepts and their role in the vocabulary. Use them to identify concepts with limited documentation or few relationships.
+Concept-level statistics support the examination of individual concepts and their role in the vocabulary. Use them to identify concepts with limited documentation or few relationships.
 
 Download statistics as CSV to analyze them in a spreadsheet or other data analysis tool, compare vocabulary versions or document the results of an activity.
 
@@ -873,9 +955,9 @@ During RDF export, VocLab converts tabular data into a SKOS representation. It i
 |---|---|
 | `rdf:type skos:ConceptScheme` | Identifies the concept scheme. |
 | `rdf:type skos:Concept` | Identifies each concept. |
-| `skos:inScheme` | Links each concept to its scheme. |
+| `skos:inScheme` | Links each concept and collection to the vocabulary scheme. |
 
-VocLab uses the base URI in the vocabulary metadata as the scheme URI. It adds `skos:inScheme` to each concept automatically. You can omit an `inScheme` column from the tabular file.
+VocLab uses the base URI defined in the vocabulary metadata as the scheme URI. During RDF export, concepts and collections automatically receive `skos:inScheme` pointing to that URI. An `inScheme` column is therefore not required in the tabular file.
 
 #### Identifying top concepts
 
@@ -906,7 +988,7 @@ VocLab identifies collections using `skos:Collection`. It converts the `memberOf
 | `skos:ConceptScheme` | From the vocabulary’s base URI. |
 | `skos:Concept` | From resources of type `concept`. |
 | `skos:Collection` | From resources of type `collection`. |
-| `skos:inScheme` | For each concept’s membership in the scheme. |
+| `skos:inScheme` | For each concept's and collection's membership in the scheme. |
 | `skos:topConceptOf` | For each concept with no `broader` relationship. |
 | `skos:hasTopConcept` | As the inverse link from the scheme to each top concept. |
 | `skos:narrower` | As the inverse of `skos:broader`. |
@@ -923,7 +1005,7 @@ Abbreviations and internal blank-node identifiers may change without changing RD
 
 ### Export conditions
 
-You can export a vocabulary once it has passed validation and you have the appropriate access.
+Vocabulary export requires successful validation and the appropriate access permissions.
 
 - Signed-in users can export vocabularies assigned to them.
 - Administrators can export any valid vocabulary.
@@ -933,7 +1015,7 @@ These conditions apply to tabular and RDF exports.
 
 Before exporting, check that resource identifiers are unique and stable, the base URI is correct, preferred labels are appropriate, language codes are valid, relationships are justified, references point to valid resources, and definitions and notes provide sufficient information. Confirm that the vocabulary has passed validation.
 
-If you plan to use the vocabulary in another tool, review the exported RDF and check that its classes, properties and identifiers fit the intended data model. The conversion generates the RDF representation. Editorial review establishes whether the concepts and relationships are appropriate.
+When preparing a vocabulary for use in another tool, review the exported RDF and check that its classes, properties and identifiers fit the intended data model. The conversion generates the RDF representation. Editorial review establishes whether the concepts and relationships are appropriate.
 
 ## 15. Deleting vocabularies
 
@@ -943,7 +1025,7 @@ To delete a vocabulary, select **Delete** in its entry on the home page and conf
 
 **Deletion is permanent.**
 
-Before deleting a vocabulary, verify that you selected the correct one. If it is valid, download a copy. Keep the original files when needed and consult the person responsible for any shared work that uses the vocabulary.
+Before deleting a vocabulary, verify that the correct vocabulary has been selected. If it is valid, download a copy. Keep the original files when needed and consult the person responsible for any shared work that uses the vocabulary.
 
 ## 16. Managing permissions and collaborators
 
@@ -955,15 +1037,15 @@ Collaborators can edit concepts and collections, review validation errors, acces
 
 **I cannot sign in.**
 
-> Check your username or email address and password. If you have forgotten your password, use the password reset link.
+> Check the username or email address and password. If the password has been forgotten, use the password reset link.
 
 **My vocabularies are missing.**
 
-> Make sure you are signed in with the correct account. **My vocabularies** shows the vocabularies associated with your account. Public vocabularies belonging to other users appear in a separate section.
+> Check that the correct account is signed in. **My vocabularies** shows the vocabularies associated with that account. Public vocabularies belonging to other users appear in a separate section.
 
 **I cannot edit a vocabulary.**
 
-> Sign in and check that you have editing permissions for the vocabulary. Public visibility grants browsing access. Editing requires a separate permission.
+> Sign in and check the account's editing permissions for the vocabulary. Public visibility grants browsing access. Editing requires a separate permission.
 
 **The CSV file fails validation.**
 

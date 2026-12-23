@@ -92,13 +92,16 @@ function render_header_user_area(): void
 
             <div class="app-user-info">
 
-                <div class="app-user-name">
-                    <?= htmlspecialchars($user_name) ?>
-                </div>
-
-                <div class="app-user-role">
-                    <?= htmlspecialchars($role_label) ?>
-                </div>
+                <a
+                    href="<?= app_url_html('account/profile') ?>"
+                    class="app-user-name app-profile-link"
+                    title="<?= e('my_profile') ?>"
+                >
+                    <?= htmlspecialchars($user_name, ENT_QUOTES, 'UTF-8') ?>
+                </a>
+                <span class="app-user-role">
+                    (<?= htmlspecialchars($role_label) ?>)
+                </span>
 
             </div>
 
